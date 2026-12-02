@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="sv" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF6EC">
+<title>Grannmat · Hemlagad mat från grannar i Malmö</title>
+<meta name="description" content="Köp hemlagad mat från grannar i ditt kvarter och rädda mat som annars hade slängts. Betyg på varje säljare, hämtning några minuter bort.">
+<meta property="og:title" content="Grannmat">
+<meta property="og:description" content="Hemlagad mat från grannar, några kvarter bort.">
+<meta property="og:image" content="assets/f1.webp">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%23C2352F'/%3E%3Ccircle cx='24' cy='27' r='12' fill='none' stroke='%23FBF6EC' stroke-width='3.5'/%3E%3Cpath d='M14 19 24 9l10 10' fill='none' stroke='%23C2352F' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M14 19 24 9l10 10' fill='none' stroke='%23FBF6EC' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='24' cy='27' r='3' fill='%23FBF6EC'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="site.css">
+<script>try{var m=localStorage.getItem('gm-mode')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.mode=m;}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Hoppa till innehållet</a>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="top glass" id="top">
+  <a class="brand" href="#hem" aria-label="Grannmat">
+    <span class="mark" id="mark"></span><span>Grannmat</span>
+  </a>
+  <nav class="navlinks" aria-label="Huvudmeny">
+    <a href="#utforska" data-i18n="navExplore">Utforska</a>
+    <a href="#radda" data-i18n="navRada">Rädda maten</a>
+    <a href="#sa-funkar-det" data-i18n="navHow">Så funkar det</a>
+    <a href="#salj" data-i18n="navSell">Sälj mat</a>
+  </nav>
+  <div class="controls">
+    <div class="pill" role="group" aria-label="Språk" id="langPill">
+      <span class="ind"></span>
+      <button type="button" data-lang="sv" aria-pressed="true">SV</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+    <button type="button" class="daynight" id="themeToggle" role="switch" aria-checked="false" aria-label="Mörkt läge">
+      <span class="night"></span>
+      <span class="star" style="left:12px;top:8px"></span><span class="star" style="left:20px;top:18px"></span><span class="star" style="left:9px;top:21px"></span><span class="star" style="left:26px;top:7px"></span>
+      <span class="cloud" style="width:18px;left:34px;top:17px"></span><span class="cloud" style="width:12px;left:46px;top:9px"></span>
+      <span class="knob"><span class="crater" style="width:6px;height:6px;left:5px;top:6px"></span><span class="crater" style="width:4px;height:4px;left:14px;top:13px"></span><span class="crater" style="width:3px;height:3px;left:8px;top:16px"></span></span>
+    </button>
+    <button type="button" class="icon-btn cart-btn rp" id="cartBtn" aria-label="Varukorg"><i class="ph ph-bag"></i><span class="count mono" id="cartCount" hidden>0</span></button>
+    <button type="button" class="btn ghost sm login-btn rp" id="loginBtn" data-i18n="login">Logga in</button>
+    <button type="button" class="icon-btn menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mnav" aria-label="Meny"><span class="bars"><i></i><i></i><i></i></span></button>
+  </div>
+</header>
+
+<nav class="mnav" id="mnav" hidden aria-label="Meny">
+  <a href="#utforska" data-i18n="navExplore">Utforska</a>
+  <a href="#radda" data-i18n="navRada">Rädda maten</a>
+  <a href="#sa-funkar-det" data-i18n="navHow">Så funkar det</a>
+  <a href="#salj" data-i18n="navSell">Sälj mat</a>
+  <div class="row">
+    <div class="pill lg" role="group" aria-label="Språk" id="langPill2">
+      <span class="ind"></span>
+      <button type="button" data-lang="sv" aria-pressed="true">Svenska</button>
+      <button type="button" data-lang="en" aria-pressed="false">English</button>
+    </div>
+    <button type="button" class="btn ghost" id="mThemeBtn"><i class="ph ph-moon"></i><span data-i18n="theme">Mörkt läge</span></button>
+  </div>
+  <div class="row"><button type="button" class="btn primary" id="mLoginBtn" data-i18n="login">Logga in</button></div>
+</nav>
+
+<main id="main">
+  <!-- Hero -->
+  <section class="hero" id="hem">
+    <div class="hero-copy" data-in>
+      <span class="eyebrow"><i class="live"></i><span data-i18n="eyebrow">Malmö · öppet nu</span></span>
+      <h1 class="heading-1 grad" id="heroTitle" data-i18n="heroTitle">Middag från grannen,<br>några kvarter bort.</h1>
+      <p class="sub" data-i18n="heroSub">Grannar i ditt kvarter lagar lite extra och säljer resten. Du ser betyget, hämtar om tio minuter och ingen mat hamnar i soporna.</p>
+      <form class="finder glass" id="finder" role="search">
+        <i class="ph ph-magnifying-glass"></i>
+        <label class="sr" for="q" hidden>Sök</label>
+        <input id="q" type="search" autocomplete="off" data-i18n-ph="searchPh" placeholder="Köttbullar, soppa, kanelbullar">
+        <select id="area" aria-label="Område"></select>
+        <button class="btn primary rp" type="submit" data-i18n="cta">Hitta mat nära dig</button>
+      </form>
+      <div class="chips" id="heroChips"></div>
+    </div>
+    <div class="hero-art" aria-hidden="true" data-in>
+      <div class="map-card glass" id="heroMap"></div>
+      <div class="dish-float glass f1" id="float1"></div>
+      <div class="dish-float glass f2" id="float2"></div>
+    </div>
+  </section>
+
+  <!-- Explore -->
+  <section id="utforska" data-reveal>
+    <div class="section-head">
+      <span class="eyebrow" data-i18n="exEyebrow">Utforska</span>
+      <h2 class="heading-2" data-i18n="exTitle">Lagat i dag, i ditt kvarter</h2>
+      <p data-i18n="exSub">Allt nedan är lagat i ett hemkök i Malmö i dag. Klicka på en rätt för allergener, upphämtning och omdömen.</p>
+    </div>
+    <div class="explore-bar">
+      <div class="pill lg filters" role="group" aria-label="Filter" id="filters"><span class="ind"></span></div>
+      <div class="pill lg view-toggle" role="group" aria-label="Visa" id="viewToggle">
+        <span class="ind"></span>
+        <button type="button" data-view="list" aria-pressed="true"><i class="ph ph-list"></i> <span data-i18n="list">Lista</span></button>
+        <button type="button" data-view="map" aria-pressed="false"><i class="ph ph-map-trifold"></i> <span data-i18n="map">Karta</span></button>
+      </div>
+    </div>
+    <div class="explore" id="explore" data-view="list">
+      <div class="grid" id="grid" aria-live="polite"></div>
+      <div class="map-wrap" id="mapWrap"></div>
+    </div>
+  </section>
+
+  <!-- Tagline -->
+  <section class="tagline" aria-label="Grannmat">
+    <p id="tagline" data-i18n="tagline">Maten som blir över i ett kök blir middag i nästa, några trappor bort.</p>
+  </section>
+
+  <!-- Rädda maten -->
+  <section id="radda" data-reveal>
+    <div class="section-head">
+      <span class="eyebrow" style="color:var(--skog)" data-i18n="raEyebrow">Rädda maten</span>
+      <h2 class="heading-2" data-i18n="raTitle">Hämta innan klockan tickar ut</h2>
+      <p data-i18n="raSub">Rester från kalas, bröd från i går och äpplen från trädgården. Billigt eller gratis, så länge du hämtar i tid.</p>
+    </div>
+    <div class="rada-row" id="radaRow"></div>
+  </section>
+
+  <!-- How it works -->
+  <section id="sa-funkar-det" data-reveal>
+    <div class="section-head">
+      <span class="eyebrow" data-i18n="howEyebrow">Så funkar det</span>
+      <h2 class="heading-2" data-i18n="howTitle">Tre steg från grannens kök till ditt bord</h2>
+    </div>
+    <div class="steps" id="steps"></div>
+  </section>
+
+  <!-- Proof -->
+  <section id="omdomen" data-reveal>
+    <div class="section-head">
+      <span class="eyebrow" data-i18n="proofEyebrow">Grannarna tycker</span>
+      <h2 class="heading-2" data-i18n="proofTitle">Betyg på varje säljare, efter varje hämtning</h2>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="quotes" id="quotes"></div>
+  </section>
+
+  <!-- Sell -->
+  <section id="salj" data-reveal>
+    <div class="sell">
+      <div class="t">
+        <span class="eyebrow" data-i18n="sellEyebrow">Sälj mat</span>
+        <h2 class="heading-3" data-i18n="sellTitle">Lagar du alltid lite för mycket?</h2>
+        <p class="muted body-3" data-i18n="sellSub">Lägg upp en rätt på under en minut. Du bestämmer pris, portioner och när grannarna får hämta.</p>
+        <ul id="sellList"></ul>
+        <button type="button" class="btn primary rp" id="sellBtn" data-i18n="sellCta">Lägg upp din första rätt</button>
+      </div>
+      <div class="bun" id="sellBun" role="img" aria-label="Bullen"></div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="fragor" data-reveal>
+    <div class="section-head">
+      <span class="eyebrow" data-i18n="faqEyebrow">Frågor</span>
+      <h2 class="heading-2" data-i18n="faqTitle">Det grannar brukar undra</h2>
+    </div>
+    <div class="faq" id="faqList"></div>
+  </section>
+
+  <!-- Final CTA -->
+  <section class="final" data-reveal>
+    <h2 class="heading-2 grad" data-i18n="finalTitle">Någon i ditt kvarter lagar middag just nu.</h2>
+    <p data-i18n="finalSub">Det kostar ingenting att titta runt och du betalar först när du hämtar.</p>
+    <a class="btn primary rp" href="#utforska" data-i18n="cta">Hitta mat nära dig</a>
+  </section>
+</main>
+
+<footer>
+  <span>© 2026 Grannmat · <span data-i18n="demo">Prototyp, inga riktiga beställningar.</span></span>
+  <nav aria-label="Juridik">
+    <button type="button" class="link" data-legal="privacy" data-i18n="privacy">Integritetspolicy</button>
+    <button type="button" class="link" data-legal="terms" data-i18n="terms">Villkor</button>
+    <button type="button" class="link" data-legal="cookies" data-i18n="cookies">Cookies</button>
+    <a href="app/" data-i18n="appLink">Appversionen</a>
+  </nav>
+</footer>
+
+<button type="button" class="buddy" id="buddy" aria-label="Bullen"></button>
+<div class="say glass" id="say" hidden role="status"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="site.js"></script>
+</body>
+</html>
