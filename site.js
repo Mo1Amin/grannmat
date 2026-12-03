@@ -8,45 +8,27 @@ const D = (d) => (RM ? 0 : d);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const store = { get(k, d) { try { const v = localStorage.getItem('gm-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('gm-' + k, JSON.stringify(v)); } catch (e) {} } };
 
-/* ------------------------------------------------ data (Malmö demo) */
-const now = Date.now(), MIN = 60000;
-const SELLERS = {
-  lars: { name: 'Lars Ek', area: 'Södervärn', since: 2025, sold: 412, av: '#1F5E46' },
-  sanna: { name: 'Sanna Lund', area: 'Rörsjöstaden', since: 2025, sold: 630, av: '#B7791F' },
-  amira: { name: 'Amira Haddad', area: 'Möllevången', since: 2024, sold: 981, av: '#C2352F' },
-  fatima: { name: 'Fatima Karimi', area: 'Möllevången', since: 2025, sold: 301, av: '#5A554A' },
-  nour: { name: 'Nour Aziz', area: 'Värnhem', since: 2026, sold: 158, av: '#1F5E46' },
-  erik: { name: 'Erik Johansson', area: 'Lugnet', since: 2025, sold: 223, av: '#8C5A2B' },
-  johan: { name: 'Johan Persson', area: 'Södervärn', since: 2026, sold: 64, av: '#2F5C8A' },
-  birgitta: { name: 'Birgitta Strand', area: 'Kirseberg', since: 2026, sold: 41, av: '#7A3E6B' },
-};
-const ALG = { gluten: ['Gluten', 'Gluten'], milk: ['Mjölk', 'Milk'], egg: ['Ägg', 'Egg'], sesame: ['Sesam', 'Sesame'], celery: ['Selleri', 'Celery'] };
+/* ------------------------------------------------ data: from the API (Node server, or the same rules in the browser) */
+const SEED = window.GM_SEED, API = window.GM_API, CORE = window.GM_CORE;
+const MIN = 60000;
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SELLERS = {}, DISHES = [];
+// names are escaped once here because they end up in HTML; posted dishes come from other users
+function setCatalog(c) {
+  Object.keys(SELLERS).forEach(k => delete SELLERS[k]);
+  Object.entries(c.sellers).forEach(([k, v]) => { SELLERS[k] = { ...v, name: esc(v.name), area: esc(v.area) }; });
+  DISHES.splice(0, DISHES.length, ...c.dishes.map(d => ({ ...d, id: String(d.id), name: d.name.map(esc), desc: d.desc.map(esc) })));
+}
+setCatalog(CORE.catalog(CORE.fresh(SEED)));
+const ALG = { gluten: ['Gluten', 'Gluten'], milk: ['Mjölk', 'Milk'], egg: ['Ägg', 'Egg'], sesame: ['Sesam', 'Sesame'], celery: ['Selleri', 'Celery'], nuts: ['Nötter', 'Tree nuts'], fish: ['Fisk', 'Fish'], soy: ['Soja', 'Soy'] };
 const TAGS = { vegan: ['Vegansk', 'Vegan'], halal: ['Halal', 'Halal'], gf: ['Glutenfri', 'Gluten free'], husman: ['Husmanskost', 'Swedish classic'], fika: ['Fika', 'Fika'] };
-const DISHES = [
-  { id: 'kottbullar', img: 'f1', seller: 'lars', price: 89, portions: 4, rating: 4.8, count: 52, dist: 350, x: 600, y: 790, slot: '17:30–19:00', tags: ['husman'], alg: ['milk', 'egg', 'gluten'],
-    name: ['Köttbullar med potatismos och lingon', 'Meatballs with mash and lingonberries'], desc: ['Mormors recept med nötfärs och fläsk, gräddsås, pressgurka och rårörda lingon. Värm i ugn i tio minuter.', 'Grandma\'s recipe with beef and pork, cream gravy, pickled cucumber and fresh lingonberries. Reheat in the oven for ten minutes.'] },
-  { id: 'falafel', img: 'f3', seller: 'amira', price: 75, portions: 6, rating: 4.9, count: 121, dist: 450, x: 420, y: 720, slot: '17:00–20:00', tags: ['vegan', 'halal'], alg: ['sesame', 'gluten'],
-    name: ['Falafeltallrik med tabbouleh', 'Falafel plate with tabbouleh'], desc: ['Krispiga falafel friterade samma eftermiddag, hummus, tabbouleh med mycket persilja och nybakat bröd.', 'Crispy falafel fried the same afternoon, hummus, tabbouleh with lots of parsley and fresh flatbread.'] },
-  { id: 'linssoppa', img: 'f4', seller: 'fatima', price: 55, portions: 5, rating: 4.7, count: 64, dist: 300, x: 480, y: 590, slot: '12:00–19:00', tags: ['vegan', 'gf'], alg: ['celery'],
-    name: ['Röd linssoppa med citron', 'Red lentil soup with lemon'], desc: ['Mättande soppa med spiskummin och färsk koriander. Fem deciliter per portion.', 'Filling soup with cumin and fresh coriander. Half a litre per portion.'] },
-  { id: 'kanelbullar', img: 'f2', seller: 'sanna', price: 45, portions: 4, rating: 4.9, count: 88, dist: 600, x: 720, y: 470, slot: '10:00–15:00', tags: ['fika'], alg: ['gluten', 'milk', 'egg'],
-    name: ['Kanelbullar, sex stycken', 'Cinnamon buns, six pieces'], desc: ['Bakade i morse med kardemumma i degen och pärlsocker på toppen.', 'Baked this morning with cardamom in the dough and pearl sugar on top.'] },
-  { id: 'dolma', img: 'f5', seller: 'nour', price: 95, portions: 3, rating: 4.8, count: 41, dist: 1200, x: 800, y: 340, slot: '18:00–20:00', tags: ['vegan', 'halal', 'gf'], alg: [],
-    name: ['Dolma, fyllda vinblad', 'Dolma, stuffed vine leaves'], desc: ['Vinblad fyllda med ris, tomat, mynta och citron. Tolv stycken per portion, serveras rumsvarma.', 'Vine leaves filled with rice, tomato, mint and lemon. Twelve per portion, served at room temperature.'] },
-  { id: 'pasta', img: 'f7', seller: 'johan', price: 0, was: 60, rada: true, exp: now + 82 * MIN, portions: 3, rating: 4.5, count: 19, dist: 250, x: 610, y: 690, slot: '18:00–20:00', tags: [], alg: ['gluten', 'milk', 'egg'],
-    name: ['Pastagratäng som blev över', 'Leftover pasta bake'], desc: ['Lagade till ett kalas som blev mindre än tänkt. Kyld direkt, gjord i dag. Ta med egen låda om du kan.', 'Made for a party that turned out smaller. Chilled straight away, made today. Bring your own box if you can.'] },
-  { id: 'surdeg', img: 'f6', seller: 'erik', price: 20, was: 55, rada: true, exp: now + 125 * MIN, portions: 2, rating: 4.6, count: 33, dist: 800, x: 330, y: 540, slot: '16:00–21:00', tags: ['vegan'], alg: ['gluten'],
-    name: ['Surdegsbröd från i går', 'Yesterday\'s sourdough'], desc: ['Två limpor från gårdagens bak. Perfekta att rosta.', 'Two loaves from yesterday\'s bake. Perfect for toasting.'] },
-  { id: 'apples', img: 'f8', seller: 'birgitta', price: 0, was: 0, rada: true, exp: now + 300 * MIN, portions: 6, rating: 5.0, count: 12, dist: 2100, x: 870, y: 230, slot: '09:00–18:00', tags: ['vegan', 'gf'], alg: [],
-    name: ['Äpplen från trädgården', 'Apples from the garden'], desc: ['Fula men goda Ingrid Marie. Ta en kasse och säg gärna hej.', 'Ugly but tasty Ingrid Marie apples. Take a bag and say hi.'] },
-];
 const REVIEWS = [
   ['Maja Lindqvist', '#1F5E46', 'kottbullar', ['Precis som hemma. Varm och god, och Lars var supertrevlig vid dörren.', 'Just like home. Warm and tasty, and Lars was lovely at the door.']],
   ['Ahmed Yousef', '#C2352F', 'falafel', ['Stor portion och snyggt förpackat. Jag har beställt tre gånger nu.', 'Big portion and nicely packed. I have ordered three times now.']],
   ['Elin Berg', '#B7791F', 'kanelbullar', ['Bullarna var fortfarande ljumma när jag hämtade dem klockan elva.', 'The buns were still warm when I picked them up at eleven.']],
   ['Oskar Nyström', '#2F5C8A', 'surdeg', ['Fick två limpor för tjugo kronor som annars hade slängts. Rostade dem hela veckan.', 'Got two loaves for twenty kronor that would have been thrown away. Toasted them all week.']],
 ];
-const AREAS = [['Möllevången', 400, 650], ['Södervärn', 650, 850], ['Rörsjöstaden', 760, 520], ['Värnhem', 820, 290], ['Lugnet', 280, 470], ['Kirseberg', 900, 150], ['Folkets park', 520, 760]];
+const AREAS = SEED.areas;
 const ME = { x: 530, y: 650 };
 
 /* ------------------------------------------------ i18n */
@@ -90,6 +72,11 @@ const T = {
     buddy: ['Hej, jag heter Bullen. Klicka på mig om du undrar något.', 'Rätterna med grön etikett måste hämtas snart.', 'Varje säljare har betyg från grannar som har hämtat.', 'Lagar du för mycket? Lägg upp det här.', 'Fråga mig vad som helst. Eller nästan.'],
     buddyQs: [['Hur betalar jag?', 2], ['Är maten säker?', 1], ['Vad är Rädda maten?', 3], ['Logga in', 'login']],
     hello: (n) => `Hej ${n}!`, out: 'Logga ut', loggedOut: 'Du är utloggad',
+    soldOut: 'Slutsåld', newBadge: 'Ny', newSeller: 'Ny säljare', modeServer: 'Ansluten till servern', modeLocal: 'Demoläge, sparas i din webbläsare',
+    account: 'Mitt konto', myOrders: 'Mina beställningar', noOrders: 'Inga beställningar än.', deleteAcc: 'Radera kontot', deleteConfirm: 'Tryck igen för att radera allt', deleted: 'Kontot och dina data är raderade', code: 'Hämtkod',
+    errSold: 'Någon hann före. Rätten är slutsåld.', errRate: 'För många försök. Vänta en stund och prova igen.', errGeneric: 'Något gick fel. Prova igen om en stund.', errOwn: 'Du kan inte beställa din egen rätt.', needLogin: 'Logga in för att beställa.',
+    posted: (n) => `${n} ligger ute nu`, sellT: 'Lägg upp en rätt', sellName: 'Vad har du lagat?', sellNamePh: 'Till exempel kycklinggryta med ris', sellDesc: 'Beskrivning', sellDescPh: 'Hur den är lagad och hur den ska värmas', sellPrice: 'Pris i kronor', sellPortions: 'Portioner', sellArea: 'Område', sellFrom: 'Hämtas från', sellTo: 'Hämtas till', sellImg: 'Bild', sellTags: 'Taggar', sellAlg: 'Allergener', sellRada: 'Rädda maten', sellRadaSub: 'Billigt eller gratis, med en tid då det måste hämtas', sellMinutes: 'Minuter tills det måste hämtas', sellPost: 'Publicera rätten',
+    sellErr: { name: 'Namnet behöver 3 till 60 tecken.', price: 'Priset ska vara 0 till 500 kr.', portions: 'Välj 1 till 20 portioner.', slot: 'Ange hämttid, till exempel 17:00.', minutes: 'Välj 30 till 480 minuter.', desc: 'Beskrivningen får vara högst 280 tecken.', too_many: 'Du kan ha högst tio rätter ute samtidigt.' },
   },
   en: {
     skip: 'Skip to content', navExplore: 'Explore', navRada: 'Save the food', navHow: 'How it works', navSell: 'Sell food', login: 'Sign in', theme: 'Dark mode',
@@ -130,18 +117,23 @@ const T = {
     buddy: ['Hi, I\'m Bullen. Click me if you wonder about anything.', 'Dishes with a green label need picking up soon.', 'Every seller is rated by neighbours who picked up.', 'Cook too much? Post it here.', 'Ask me anything. Well, almost.'],
     buddyQs: [['How do I pay?', 2], ['Is the food safe?', 1], ['What is Save the food?', 3], ['Sign in', 'login']],
     hello: (n) => `Hi ${n}!`, out: 'Sign out', loggedOut: 'You are signed out',
+    soldOut: 'Sold out', newBadge: 'New', newSeller: 'New seller', modeServer: 'Connected to the server', modeLocal: 'Demo mode, stored in your browser',
+    account: 'My account', myOrders: 'My orders', noOrders: 'No orders yet.', deleteAcc: 'Delete account', deleteConfirm: 'Press again to delete everything', deleted: 'Your account and data are deleted', code: 'Pickup code',
+    errSold: 'Someone got there first. The dish is sold out.', errRate: 'Too many attempts. Wait a moment and try again.', errGeneric: 'Something went wrong. Try again in a moment.', errOwn: 'You cannot order your own dish.', needLogin: 'Sign in to order.',
+    posted: (n) => `${n} is live now`, sellT: 'Post a dish', sellName: 'What did you cook?', sellNamePh: 'For example chicken stew with rice', sellDesc: 'Description', sellDescPh: 'How it was cooked and how to heat it', sellPrice: 'Price in kronor', sellPortions: 'Portions', sellArea: 'Area', sellFrom: 'Pickup from', sellTo: 'Pickup until', sellImg: 'Photo', sellTags: 'Tags', sellAlg: 'Allergens', sellRada: 'Save the food', sellRadaSub: 'Cheap or free, with a time by which it must be picked up', sellMinutes: 'Minutes until it must be picked up', sellPost: 'Publish the dish',
+    sellErr: { name: 'The name needs 3 to 60 characters.', price: 'The price must be 0 to 500 kr.', portions: 'Choose 1 to 20 portions.', slot: 'Enter a pickup time like 17:00.', minutes: 'Choose 30 to 480 minutes.', desc: 'The description can be at most 280 characters.', too_many: 'You can have at most ten dishes live at once.' },
   },
 };
 const A = {
   sv: { hiT: 'Hej granne', hiS: 'Logga in så visar vi mat från ditt kvarter.', email: 'E-post', emailPh: 'namn@exempel.se', pass: 'Lösenord', show: 'Visa', hide: 'Dölj', forgot: 'Glömt lösenordet?', login: 'Logga in', or: 'eller', bankid: 'Fortsätt med BankID', apple: 'Fortsätt med Apple', newHere: 'Ny här?', create: 'Skapa konto',
     suT: 'Bli granne', suS: 'Det tar 30 sekunder. Vi frågar aldrig efter din adress här.', name: 'Förnamn', namePh: 'Vad ska grannarna kalla dig?', terms: 'Jag godkänner villkoren och integritetspolicyn.', have: 'Har du redan ett konto?', strength: ['För kort', 'Svagt', 'Okej', 'Starkt'],
-    errEmail: 'E-postadressen saknar något. Kontrollera @ och domänen.', errPass: 'Lösenordet behöver minst sex tecken.', errTerms: 'Godkänn villkoren först.', hiName: (n) => `Hej ${n}!`, welcome: (n) => `Välkommen${n ? ', ' + n : ''}`, bankWait: 'Öppnar BankID (demo)', forgotT: 'Vi har skickat en länk till din e-post (demo)' },
+    errEmail: 'E-postadressen saknar något. Kontrollera @ och domänen.', errPass: 'Lösenordet behöver minst sex tecken.', errTerms: 'Godkänn villkoren först.', hiName: (n) => `Hej ${n}!`, welcome: (n) => `Välkommen${n ? ', ' + n : ''}`, bankWait: 'Öppnar BankID (demo)', forgotT: 'Vi har skickat en länk till din e-post (demo)', errTaken: 'Det finns redan ett konto med den e-postadressen.', errCreds: 'E-post eller lösenord stämmer inte.', demoName: 'Granne' },
   en: { hiT: 'Hi neighbour', hiS: 'Sign in and we will show food from your block.', email: 'Email', emailPh: 'name@example.com', pass: 'Password', show: 'Show', hide: 'Hide', forgot: 'Forgot your password?', login: 'Sign in', or: 'or', bankid: 'Continue with BankID', apple: 'Continue with Apple', newHere: 'New here?', create: 'Create account',
     suT: 'Become a neighbour', suS: 'Takes 30 seconds. We never ask for your address here.', name: 'First name', namePh: 'What should neighbours call you?', terms: 'I accept the terms and the privacy policy.', have: 'Already have an account?', strength: ['Too short', 'Weak', 'Okay', 'Strong'],
-    errEmail: 'The email is missing something. Check the @ and the domain.', errPass: 'The password needs at least six characters.', errTerms: 'Please accept the terms first.', hiName: (n) => `Hi ${n}!`, welcome: (n) => `Welcome${n ? ', ' + n : ''}`, bankWait: 'Opening BankID (demo)', forgotT: 'We sent a link to your email (demo)' },
+    errEmail: 'The email is missing something. Check the @ and the domain.', errPass: 'The password needs at least six characters.', errTerms: 'Please accept the terms first.', hiName: (n) => `Hi ${n}!`, welcome: (n) => `Welcome${n ? ', ' + n : ''}`, bankWait: 'Opening BankID (demo)', forgotT: 'We sent a link to your email (demo)', errTaken: 'There is already an account with that email.', errCreds: 'Email or password is wrong.', demoName: 'Neighbour' },
 };
 
-const S = { lang: store.get('lang', 'sv'), mode: document.documentElement.dataset.mode || 'light', filter: 'all', area: '', q: '', cart: store.get('cart', {}), user: store.get('user', null), view: 'list' };
+const S = { lang: store.get('lang', 'sv'), mode: document.documentElement.dataset.mode || 'light', filter: 'all', area: '', q: '', cart: store.get('cart', {}), user: null, orders: [], view: 'list' };
 const t = (k, ...x) => { const v = T[S.lang][k]; return typeof v === 'function' ? v(...x) : v; };
 const a = (k, ...x) => { const v = A[S.lang][k]; return typeof v === 'function' ? v(...x) : v; };
 const L = (pair) => pair[S.lang === 'sv' ? 0 : 1];
@@ -219,6 +211,7 @@ function applyText() {
   $('#heroChips').innerHTML = t('chips').map(([n, l]) => `<span class="chip-stat"><b>${n}</b>${l}</span>`).join('');
   splitTagline();
   renderLogin();
+  const mb = $('#modeBadge'); if (mb) mb.querySelector('span').textContent = API.mode === 'server' ? t('modeServer') : t('modeLocal');
 }
 
 /* ------------------------------------------------ hero art */
@@ -250,25 +243,45 @@ function renderFilters() {
   requestAnimationFrame(() => slide(f, f.querySelector('[aria-pressed="true"]'), true));
 }
 function card(d) {
-  const s = SELLERS[d.seller];
-  const badge = d.rada ? `<span class="badge rada"><i class="ph ph-timer"></i><span class="mono" data-exp="${d.exp}">${cd(d.exp)}</span></span>` : (d.tags[0] ? `<span class="badge">${L(TAGS[d.tags[0]])}</span>` : '');
-  return `<button type="button" class="card" data-open="${d.id}">
+  const s = SELLERS[d.seller] || { name: '', area: '' }, out = d.left <= 0;
+  const badge = out ? `<span class="badge out">${t('soldOut')}</span>`
+    : d.fresh ? `<span class="badge new"><i class="ph-fill ph-sparkle"></i>${t('newBadge')}</span>`
+    : d.rada ? `<span class="badge rada"><i class="ph ph-timer"></i><span class="mono" data-exp="${d.exp}">${cd(d.exp)}</span></span>`
+    : (d.tags[0] ? `<span class="badge">${L(TAGS[d.tags[0]])}</span>` : '');
+  const rating = d.count ? `<span><i class="ph-fill ph-star"></i> <span class="mono">${nf(d.rating, 1)}</span> <span class="faint">(${d.count})</span></span>` : `<span>${t('newSeller')}</span>`;
+  return `<button type="button" class="card${out ? ' soldout' : ''}" data-open="${esc(d.id)}">
     <div class="pic">${img(d.img, L(d.name))}${badge}</div>
     <div class="body">
       <div class="row"><span class="title-3">${L(d.name)}</span><span class="price">${price(d)}${d.was ? `<s>${d.was} kr</s>` : ''}</span></div>
-      <div class="meta"><span>${s.name.split(' ')[0]} · ${s.area}</span><span><i class="ph-fill ph-star"></i> <span class="mono">${nf(d.rating, 1)}</span> <span class="faint">(${d.count})</span></span><span class="mono">${distTxt(d.dist)}</span></div>
+      <div class="meta"><span>${s.name.split(' ')[0]} · ${s.area}</span>${rating}<span class="mono">${distTxt(d.dist)}</span></div>
     </div></button>`;
 }
+// Filtering moves cards to their new places (FLIP) instead of redrawing them
 function renderGrid(animate) {
-  const list = visible(), grid = $('#grid');
+  const list = visible(), grid = $('#grid'), before = new Map();
+  const motion = animate && !RM;
+  if (motion) $$('.card[data-open]', grid).forEach(c => before.set(c.dataset.open, c.getBoundingClientRect()));
+  const wasDim = new Set($$('#mapPins .pin.dim').map(p => p.dataset.id));
   grid.innerHTML = list.length ? list.map(card).join('') : `<div class="empty"><i class="ph ph-bowl-food" style="font-size:32px"></i><span class="title-3" style="color:var(--ink)">${t('empty')}</span><span class="body-6">${t('emptySub')}</span><button type="button" class="btn ghost sm rp" data-reset>${t('reset')}</button></div>`;
   const ids = new Set(list.map(d => d.id));
   $$('#mapPins .pin').forEach(p => p.classList.toggle('dim', !ids.has(p.dataset.id)));
-  if (animate && !RM) gsap.fromTo(grid.children, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out', stagger: 0.04 });
+  if (!motion) return;
+  $$('.card[data-open]', grid).forEach((c, i) => {
+    const r0 = before.get(c.dataset.open), r1 = c.getBoundingClientRect();
+    if (r0) gsap.from(c, { x: r0.left - r1.left, y: r0.top - r1.top, duration: 0.75, ease: 'power3.out', clearProps: 'x,y' });
+    else gsap.from(c, { opacity: 0, scale: 0.9, y: 30, duration: 0.6, ease: 'back.out(1.5)', delay: 0.04 * i, clearProps: 'opacity,scale,y' });
+  });
+  if (!list.length) gsap.from(grid.firstElementChild, { opacity: 0, y: 20, duration: 0.5, ease: 'power3.out' });
+  // pins that come back drop onto the map
+  $$('#mapPins .pin').forEach((p, i) => { if (wasDim.has(p.dataset.id) && ids.has(p.dataset.id)) dropPin(p, i * 0.05); });
+}
+function dropPin(p, delay = 0) {
+  if (RM) return;
+  gsap.fromTo(p, { y: -60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: 'bounce.out', delay, clearProps: 'opacity' });
 }
 function renderMap() {
   $('#mapWrap').innerHTML = mapSVG({ id: 'map', vb: '200 150 760 950' }) + `<div class="map-legend glass"><span><i style="background:var(--lingon)"></i>${t('filters')[1][1]}</span><span><i style="background:var(--skog)"></i>${t('filters')[2][1]}</span></div>`;
-  $('#mapPins').innerHTML = DISHES.map(pinSVG).join('');
+  $('#mapPins').innerHTML = DISHES.filter(d => d.left > 0).map(pinSVG).join('');
 }
 function hot(id, on) {
   $$(`.pin[data-id="${id}"]`).forEach(p => p.classList.toggle('hot', on));
@@ -389,31 +402,54 @@ function scrim(on, onClick) {
   gsap.to(s, { opacity: 1, duration: D(0.4), ease: 'power2.out' });
 }
 const isSheet = () => matchMedia('(max-width: 640px)').matches;
-function openDrawer(html, onReady) {
+let lenis = null;
+function lock(on) { document.documentElement.style.overflow = on ? 'hidden' : ''; if (lenis) on ? lenis.stop() : lenis.start(); }
+// A copy of the photo flies between two rects; only transform is animated.
+function flyPhoto(fromImg, toRect, fromRect, onDone, dur = 0.7) {
+  const g = document.createElement('img'); g.src = fromImg.currentSrc || fromImg.src; g.alt = ''; g.className = 'ghost-img';
+  Object.assign(g.style, { width: toRect.width + 'px', height: toRect.height + 'px' }); document.body.appendChild(g);
+  gsap.fromTo(g, { x: fromRect.left, y: fromRect.top, scaleX: fromRect.width / toRect.width, scaleY: fromRect.height / toRect.height },
+    { x: toRect.left, y: toRect.top, scaleX: 1, scaleY: 1, duration: dur, ease: 'power4.inOut', onComplete: () => { onDone && onDone(); g.remove(); } });
+}
+function openDrawer(html, opts = {}) {
   closeLayer(true);
   lastFocus = document.activeElement;
   const el = document.createElement('aside'); el.className = 'drawer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
   el.innerHTML = `<div class="grab"></div>` + html; document.body.appendChild(el);
+  $$('.drawer-body', el).forEach(b => b.setAttribute('data-lenis-prevent', ''));
   scrim(true, () => closeLayer());
   const from = isSheet() ? { yPercent: 110 } : { xPercent: 110 };
-  gsap.set(el, { transform: 'none' });
+  gsap.set(el, { x: 0, y: 0, xPercent: 0, yPercent: 0 }); // the CSS start transform is read as px, so clear both
+  const hero = el.querySelector('.dish-hero img'), src = opts.from;
+  if (hero && src && !RM && src.getBoundingClientRect().width) {
+    const r1 = hero.getBoundingClientRect(), r0 = src.getBoundingClientRect();
+    hero.style.opacity = 0; src.style.opacity = 0;
+    flyPhoto(src, r1, r0, () => { hero.style.opacity = ''; src.style.opacity = ''; });
+  }
   gsap.fromTo(el, from, { xPercent: 0, yPercent: 0, duration: D(0.6), ease: 'power4.out' });
-  openLayer = { el, type: 'drawer' };
-  document.documentElement.style.overflow = 'hidden';
+  openLayer = { el, type: 'drawer', from: src };
+  lock(true);
   if (isSheet()) dragToClose(el);
-  onReady && onReady(el);
+  opts.onReady && opts.onReady(el);
   setTimeout(() => { const f = el.querySelector('[data-close]'); f && f.focus({ preventScroll: true }); }, 50);
   return el;
 }
-function closeLayer(instant) {
+function closeLayer(instant, opts = {}) {
   if (!openLayer) return;
-  const { el, type, onClose } = openLayer; openLayer = null;
+  const { el, type, onClose, from } = openLayer; openLayer = null;
   onClose && onClose();
-  document.documentElement.style.overflow = '';
-  if (instant) { el.remove(); $('.scrim') && $('.scrim').remove(); return; }
+  lock(false);
+  if (instant) { el.remove(); $$('.scrim').forEach(x => x.remove()); return; }
   scrim(false);
-  if (type === 'drawer') gsap.to(el, { ...(isSheet() ? { yPercent: 110 } : { xPercent: 110 }), duration: D(0.45), ease: 'power3.in', onComplete: () => el.remove() });
-  else gsap.to(el.querySelector('.modal-card'), { y: 30, opacity: 0, scale: 0.96, duration: D(0.3), ease: 'power2.in', onComplete: () => el.remove() });
+  if (type === 'drawer') {
+    // the photo flies back into its card when that card is still on screen
+    const hero = el.querySelector('.dish-hero img');
+    if (!opts.noBack && from && hero && !RM && document.contains(from)) {
+      const r0 = hero.getBoundingClientRect(), r1 = from.getBoundingClientRect();
+      if (r1.bottom > 0 && r1.top < innerHeight && r1.width) { hero.style.opacity = 0; from.style.opacity = 0; flyPhoto(hero, r1, r0, () => { from.style.opacity = ''; }, 0.55); }
+    }
+    gsap.to(el, { ...(isSheet() ? { yPercent: 110 } : { xPercent: 110 }), duration: D(0.45), ease: 'power3.in', onComplete: () => el.remove() });
+  } else gsap.to(el.querySelector('.modal-card'), { y: 30, opacity: 0, scale: 0.96, duration: D(0.3), ease: 'power2.in', onComplete: () => el.remove() });
   lastFocus && lastFocus.focus && lastFocus.focus({ preventScroll: true });
 }
 function dragToClose(el) {
@@ -428,92 +464,123 @@ function openModal(html, opts = {}) {
   closeLayer(true);
   lastFocus = document.activeElement;
   const el = document.createElement('div'); el.className = 'modal'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-  el.innerHTML = html; document.body.appendChild(el);
+  el.innerHTML = html; el.setAttribute('data-lenis-prevent', ''); document.body.appendChild(el);
   scrim(true);
   el.addEventListener('click', (e) => { if (e.target === el) closeLayer(); });
   gsap.fromTo(el.querySelector('.modal-card'), { y: 40, opacity: 0, scale: 0.96 }, { y: 0, opacity: 1, scale: 1, duration: D(0.6), ease: 'power4.out' });
   openLayer = { el, type: 'modal', onClose: opts.onClose };
-  document.documentElement.style.overflow = 'hidden';
+  lock(true);
   return el;
 }
 addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (openLayer) closeLayer(); else if (!$('#mnav').hidden) toggleMenu(false); else hideSay(); } });
 
 /* dish */
-function openDish(id) {
-  const d = dish(id), s = SELLERS[d.seller]; let qty = 1;
-  const revs = REVIEWS.slice(0, 3);
+function errMsg(code) {
+  return ({ sold_out: t('errSold'), auth: t('needLogin'), rate: t('errRate'), own_dish: t('errOwn'), email_taken: a('errTaken'), bad_credentials: a('errCreds') })[code] || t('errGeneric');
+}
+function openDish(id, fromImg) {
+  const d = dish(id); if (!d) return;
+  const s = SELLERS[d.seller] || { name: '', area: '', since: '', sold: 0, av: '#999' }; let qty = 1;
+  const out = d.left <= 0, revs = d.count ? REVIEWS.slice(0, 3) : [];
   const el = openDrawer(`
     <div class="drawer-head"><span class="caption-3 muted" style="text-transform:uppercase;letter-spacing:.12em;font-family:var(--mono);font-weight:500">${d.rada ? t('navRada') : s.area}</span><button type="button" class="icon-btn" data-close aria-label="${t('close')}"><i class="ph ph-x"></i></button></div>
     <div class="drawer-body">
-      <div class="dish-hero">${img(d.img, L(d.name))}${d.rada ? `<span class="badge rada"><i class="ph ph-timer"></i><span class="mono" data-exp="${d.exp}">${cd(d.exp)}</span></span>` : ''}</div>
-      <div style="display:grid;gap:8px"><h2 class="heading-5">${L(d.name)}</h2><p class="body-3 muted">${L(d.desc)}</p></div>
-      <div class="facts"><div class="fact"><span class="caption-5 muted">${t('dist')}</span><b>${distTxt(d.dist)}</b></div><div class="fact"><span class="caption-5 muted">${t('time')}</span><b>${d.slot}</b></div><div class="fact"><span class="caption-5 muted">${t('left2')}</span><b>${d.portions}</b></div></div>
-      <div class="seller"><span class="avatar" style="background:${s.av}">${initials(s.name)}</span><span class="grow" style="display:grid"><span class="title-4">${s.name}</span><span class="caption-5 muted">${t('since', s.since)} · ${t('sold', s.sold)}</span></span><span class="mono body-6"><i class="ph-fill ph-star" style="color:var(--saffran)"></i> ${nf(d.rating, 1)}</span></div>
-      <div style="display:grid;gap:8px"><span class="title-4">${t('allergens')}</span><div class="taglist">${d.alg.length ? d.alg.map(k => `<span class="tagchip alg">${L(ALG[k])}</span>`).join('') : `<span class="tagchip">${t('noAlg')}</span>`}${d.tags.map(k => `<span class="tagchip">${L(TAGS[k])}</span>`).join('')}</div></div>
-      <div style="display:grid"><span class="title-4" style="margin-bottom:8px">${t('reviews')} <span class="mono faint">(${d.count})</span></span>${revs.map(([n, , , txt]) => `<div class="rev"><span class="title-4">${n.split(' ')[0]} <span class="stars caption-5">${'<i class="ph-fill ph-star"></i>'.repeat(5)}</span></span><span class="body-6 muted">${L(txt)}</span></div>`).join('')}</div>
+      <div class="dish-hero">${img(d.img, L(d.name))}${d.rada && !out ? `<span class="badge rada"><i class="ph ph-timer"></i><span class="mono" data-exp="${d.exp}">${cd(d.exp)}</span></span>` : ''}${out ? `<span class="badge out">${t('soldOut')}</span>` : ''}</div>
+      <div style="display:grid;gap:8px"><h2 class="heading-5">${L(d.name)}</h2>${L(d.desc) ? `<p class="body-3 muted">${L(d.desc)}</p>` : ''}</div>
+      <div class="facts"><div class="fact"><span class="caption-5 muted">${t('dist')}</span><b>${distTxt(d.dist)}</b></div><div class="fact"><span class="caption-5 muted">${t('time')}</span><b>${esc(d.slot)}</b></div><div class="fact"><span class="caption-5 muted">${t('left2')}</span><b>${d.left}</b></div></div>
+      <div class="seller"><span class="avatar" style="background:${s.av}">${initials(s.name)}</span><span class="grow" style="display:grid"><span class="title-4">${s.name}</span><span class="caption-5 muted">${t('since', s.since)} · ${t('sold', s.sold)}</span></span>${d.count ? `<span class="mono body-6"><i class="ph-fill ph-star" style="color:var(--saffran)"></i> ${nf(d.rating, 1)}</span>` : `<span class="caption-5 muted">${t('newSeller')}</span>`}</div>
+      <div style="display:grid;gap:8px"><span class="title-4">${t('allergens')}</span><div class="taglist">${d.alg.length ? d.alg.map(k => `<span class="tagchip alg">${L(ALG[k] || [k, k])}</span>`).join('') : `<span class="tagchip">${t('noAlg')}</span>`}${d.tags.map(k => `<span class="tagchip">${L(TAGS[k] || [k, k])}</span>`).join('')}</div></div>
+      ${revs.length ? `<div style="display:grid"><span class="title-4" style="margin-bottom:8px">${t('reviews')} <span class="mono faint">(${d.count})</span></span>${revs.map(([n, , , txt]) => `<div class="rev"><span class="title-4">${n.split(' ')[0]} <span class="stars caption-5">${'<i class="ph-fill ph-star"></i>'.repeat(5)}</span></span><span class="body-6 muted">${L(txt)}</span></div>`).join('')}</div>` : ''}
     </div>
-    <div class="drawer-foot"><div class="stepper"><button type="button" data-q="-1" aria-label="-"><i class="ph ph-minus"></i></button><b id="qty">1</b><button type="button" data-q="1" aria-label="+"><i class="ph ph-plus"></i></button></div>
-      <button type="button" class="btn primary rp" data-add style="flex:1">${t('add')} · <span class="mono" id="addPrice">${price(d)}</span></button></div>`);
+    <div class="drawer-foot"><div class="stepper"><button type="button" data-q="-1" aria-label="-"${out ? ' disabled' : ''}><i class="ph ph-minus"></i></button><b id="qty">${out ? 0 : 1}</b><button type="button" data-q="1" aria-label="+"${out ? ' disabled' : ''}><i class="ph ph-plus"></i></button></div>
+      <button type="button" class="btn primary rp" data-add style="flex:1"${out ? ' disabled' : ''}>${out ? t('soldOut') : `${t('add')} · <span class="mono" id="addPrice">${price(d)}</span>`}</button></div>`, { from: fromImg });
   el.addEventListener('click', (e) => {
     if (e.target.closest('[data-close]')) closeLayer();
-    const qb = e.target.closest('[data-q]'); if (qb) { qty = clamp(qty + +qb.dataset.q, 1, d.portions); $('#qty', el).textContent = qty; $('#addPrice', el).textContent = d.price ? `${d.price * qty} ${t('kr')}` : t('free'); if (!RM) gsap.fromTo($('#qty', el), { scale: 1.4 }, { scale: 1, duration: 0.4, ease: 'back.out(3)' }); }
-    if (e.target.closest('[data-add]')) { addToCart(d, qty, el.querySelector('.dish-hero img')); closeLayer(); }
+    const qb = e.target.closest('[data-q]'); if (qb && !out) { qty = clamp(qty + +qb.dataset.q, 1, d.left); $('#qty', el).textContent = qty; $('#addPrice', el).textContent = d.price ? `${d.price * qty} ${t('kr')}` : t('free'); if (!RM) gsap.fromTo($('#qty', el), { scale: 1.4, y: qb.dataset.q > 0 ? -6 : 6 }, { scale: 1, y: 0, duration: 0.4, ease: 'back.out(3)' }); }
+    if (e.target.closest('[data-add]') && !out) { addToCart(d, qty, el.querySelector('.dish-hero img')); closeLayer(false, { noBack: true }); }
   });
 }
 
-/* cart: the signature moment, the plate flies into the bag */
+/* cart: the signature moment, the plate flies in an arc and lands in the bag */
 function cartCount() { return Object.values(S.cart).reduce((x, y) => x + y, 0); }
-function syncCart(bump) {
+function syncCart() {
   const n = cartCount(), c = $('#cartCount'); c.hidden = !n; c.textContent = n; store.set('cart', S.cart);
-  if (bump && !RM) { gsap.fromTo('#cartBtn', { scale: 1.25 }, { scale: 1, duration: 0.7, ease: 'elastic.out(1.2, 0.35)' }); gsap.fromTo(c, { y: -6 }, { y: 0, duration: 0.5, ease: 'bounce.out' }); }
+}
+function landInBag(n) {
+  syncCart();
+  if (RM) return;
+  const btn = $('#cartBtn'), icon = btn.querySelector('.ph'), c = $('#cartCount');
+  gsap.timeline()
+    .to(icon, { scaleY: 0.62, scaleX: 1.3, y: 3, duration: 0.12, ease: 'power2.out' })
+    .to(icon, { scaleY: 1, scaleX: 1, y: 0, duration: 0.7, ease: 'elastic.out(1.3, 0.32)' });
+  gsap.fromTo(btn, { rotation: -10 }, { rotation: 0, duration: 0.9, ease: 'elastic.out(1.4, 0.3)' });
+  gsap.fromTo(c, { y: -12, scale: 1.5 }, { y: 0, scale: 1, duration: 0.6, ease: 'back.out(3)' });
+  const r = btn.getBoundingClientRect(), p = document.createElement('span'); p.className = 'plus-one'; p.textContent = '+' + n; document.body.appendChild(p);
+  gsap.timeline({ onComplete: () => p.remove() })
+    .fromTo(p, { x: r.left + r.width / 2 - 14, y: r.bottom - 4, opacity: 0, scale: 0.5 }, { y: r.bottom + 14, opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(2.5)' })
+    .to(p, { y: r.bottom + 26, opacity: 0, duration: 0.4, ease: 'power2.in', delay: 0.5 });
 }
 function addToCart(d, qty, fromImg) {
-  S.cart[d.id] = clamp((S.cart[d.id] || 0) + qty, 1, d.portions);
-  const target = $('#cartBtn').getBoundingClientRect();
-  if (fromImg && !RM) {
-    const r = fromImg.getBoundingClientRect();
-    const f = document.createElement('img'); f.src = fromImg.src; f.className = 'fly'; f.alt = ''; document.body.appendChild(f);
-    const sx = r.left + r.width / 2 - 28, sy = r.top + r.height / 2 - 28, tx = target.left + target.width / 2 - 28, ty = target.top + target.height / 2 - 28;
-    gsap.set(f, { x: sx, y: sy, scale: 2.4, rotation: -20 });
-    const tl = gsap.timeline({ onComplete: () => { f.remove(); syncCart(true); } });
-    tl.to(f, { x: tx, duration: 0.75, ease: 'power1.inOut' }, 0)
-      .to(f, { y: Math.min(sy, ty) - 120, duration: 0.35, ease: 'power2.out' }, 0)
-      .to(f, { y: ty, duration: 0.4, ease: 'power2.in' }, 0.35)
-      .to(f, { scale: 0.35, rotation: 340, duration: 0.75, ease: 'power2.in' }, 0)
-      .to(f, { opacity: 0, duration: 0.12 }, 0.68);
-  } else syncCart(true);
+  S.cart[d.id] = clamp((S.cart[d.id] || 0) + qty, 1, d.left);
   toast(t('added', L(d.name)), 'bag');
   buddy && buddy.react('add');
+  if (!fromImg || RM) return landInBag(qty);
+  const r = fromImg.getBoundingClientRect(), target = $('#cartBtn').getBoundingClientRect();
+  const f = document.createElement('img'); f.src = fromImg.currentSrc || fromImg.src; f.className = 'fly'; f.alt = ''; document.body.appendChild(f);
+  const sx = r.left + r.width / 2 - 28, sy = r.top + r.height / 2 - 28, tx = target.left + target.width / 2 - 28, ty = target.top + target.height / 2 - 28;
+  const peak = Math.max(6, ty - 34); // stay on screen: rise to just above the bag, then drop in
+  gsap.set(f, { x: sx, y: sy, scale: 3.2, rotation: -24 });
+  gsap.timeline({ onComplete: () => { f.remove(); landInBag(qty); } })
+    .to(f, { scale: 1.1, duration: 0.25, ease: 'power2.out' }, 0)
+    .to(f, { x: tx, duration: 0.85, ease: 'power1.inOut' }, 0.1)
+    .to(f, { y: peak, duration: 0.55, ease: 'power3.out' }, 0.1)
+    .to(f, { y: ty, duration: 0.3, ease: 'power2.in' }, 0.68)
+    .to(f, { scale: 0.3, rotation: 360, duration: 0.6, ease: 'power2.in' }, 0.35)
+    .to(f, { opacity: 0, duration: 0.1 }, 0.88);
 }
-function openCart() {
-  const render = (el) => {
-    const ids = Object.keys(S.cart).filter(id => S.cart[id] > 0);
+function openCart(autoPay) {
+  const render = (el, note) => {
+    const ids = Object.keys(S.cart).filter(id => S.cart[id] > 0 && dish(id));
     const total = ids.reduce((s, id) => s + dish(id).price * S.cart[id], 0);
-    el.querySelector('.drawer-body').innerHTML = ids.length ? ids.map(id => { const d = dish(id); return `<div class="cart-line">${img(d.img, L(d.name))}<span style="display:grid;gap:4px"><span class="title-4">${L(d.name)}</span><span class="caption-5 muted">${SELLERS[d.seller].name} · ${d.slot}</span></span>
-      <div class="stepper"><button type="button" data-cq="-1" data-id="${id}" aria-label="-"><i class="ph ph-minus"></i></button><b>${S.cart[id]}</b><button type="button" data-cq="1" data-id="${id}" aria-label="+"><i class="ph ph-plus"></i></button></div></div>`; }).join('')
-      : `<div class="empty" style="margin-top:24px"><i class="ph ph-bag" style="font-size:32px"></i><span class="title-3" style="color:var(--ink)">${t('cartEmpty')}</span><span class="body-6">${t('cartEmptySub')}</span><a class="btn ghost sm rp" href="#utforska" data-close>${t('cta')}</a></div>`;
+    el.querySelector('.drawer-body').innerHTML = (note ? `<p class="form-err">${note}</p>` : '') + (ids.length ? ids.map(id => { const d = dish(id); return `<div class="cart-line">${img(d.img, L(d.name))}<span style="display:grid;gap:4px"><span class="title-4">${L(d.name)}</span><span class="caption-5 muted">${(SELLERS[d.seller] || {}).name || ''} · ${esc(d.slot)}</span></span>
+      <div class="stepper"><button type="button" data-cq="-1" data-id="${esc(id)}" aria-label="-"><i class="ph ph-minus"></i></button><b>${S.cart[id]}</b><button type="button" data-cq="1" data-id="${esc(id)}" aria-label="+"><i class="ph ph-plus"></i></button></div></div>`; }).join('')
+      : `<div class="empty" style="margin-top:24px"><i class="ph ph-bag" style="font-size:32px"></i><span class="title-3" style="color:var(--ink)">${t('cartEmpty')}</span><span class="body-6">${t('cartEmptySub')}</span><a class="btn ghost sm rp" href="#utforska" data-close>${t('cta')}</a></div>`);
     el.querySelector('.drawer-foot').innerHTML = ids.length ? `<div class="total" style="flex:1;display:grid"><span class="caption-5 muted">${t('total')}</span><span class="mono">${total ? total + ' ' + t('kr') : t('free')}</span></div><button type="button" class="btn primary rp" data-pay><i class="ph ph-device-mobile"></i>${t('pay')}</button>` : '';
     el.querySelector('.drawer-foot').hidden = !ids.length;
+    if (!RM) gsap.from(el.querySelectorAll('.cart-line'), { x: 30, opacity: 0, duration: 0.5, ease: 'power3.out', stagger: 0.05 });
   };
   const el = openDrawer(`<div class="drawer-head"><h2 class="heading-6">${t('cart')}</h2><button type="button" class="icon-btn" data-close aria-label="${t('close')}"><i class="ph ph-x"></i></button></div><div class="drawer-body"></div><div class="drawer-foot"></div>`);
   render(el);
   el.addEventListener('click', (e) => {
     if (e.target.closest('[data-close]')) closeLayer();
-    const b = e.target.closest('[data-cq]'); if (b) { const id = b.dataset.id; S.cart[id] = clamp((S.cart[id] || 0) + +b.dataset.cq, 0, dish(id).portions); if (!S.cart[id]) delete S.cart[id]; syncCart(); render(el); }
-    if (e.target.closest('[data-pay]')) pay(el);
+    const b = e.target.closest('[data-cq]'); if (b) { const id = b.dataset.id; S.cart[id] = clamp((S.cart[id] || 0) + +b.dataset.cq, 0, dish(id).left); if (!S.cart[id]) delete S.cart[id]; syncCart(); render(el); }
+    if (e.target.closest('[data-pay]')) pay(el, render);
   });
+  if (autoPay && cartCount()) pay(el, render);
 }
-function pay(el) {
-  const ids = Object.keys(S.cart), seller = SELLERS[dish(ids[0]).seller].name;
+async function pay(el, render) {
+  if (!S.user) { closeLayer(true); return openAuth('login', () => openCart(true)); }
+  const items = Object.keys(S.cart).filter(id => S.cart[id] > 0).map(id => ({ id, qty: S.cart[id] }));
   el.querySelector('.drawer-foot').hidden = true;
   el.querySelector('.drawer-body').innerHTML = `<div style="display:grid;gap:12px;margin-top:24px"><span class="title-4 muted">${t('paying')}</span><div class="skel" style="height:72px"></div><div class="skel" style="height:20px;width:60%"></div><div class="skel" style="height:20px;width:40%"></div></div>`;
-  setTimeout(() => {
-    const code = 'GM ' + (4000 + Math.floor(Math.random() * 5000));
-    S.cart = {}; syncCart();
-    el.querySelector('.drawer-body').innerHTML = `<div class="done"><span class="tick"><i class="ph-bold ph-check"></i></span><h3 class="heading-5">${t('paidT')}</h3><p class="body-3 muted" style="max-width:320px">${t('paidS', seller)}</p><span class="code">${code}</span></div>`;
-    if (!RM) { gsap.fromTo(el.querySelector('.tick'), { scale: 0 }, { scale: 1, duration: 0.7, ease: 'back.out(2.2)' }); gsap.fromTo(el.querySelectorAll('.done > :not(.tick)'), { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: 'power3.out', stagger: 0.08, delay: 0.2 }); }
+  try {
+    const [{ order }] = await Promise.all([API.order({ items }), new Promise(r => setTimeout(r, 900))]);
+    S.cart = {}; syncCart(); S.orders.unshift(order);
+    el.querySelector('.drawer-body').innerHTML = `<div class="done"><span class="tick"><i class="ph-bold ph-check"></i></span><h3 class="heading-5">${t('paidT')}</h3><p class="body-3 muted" style="max-width:320px">${t('paidS', esc(order.seller))}</p><span class="code">${esc(order.code)}</span></div>`;
+    if (!RM) {
+      gsap.fromTo(el.querySelector('.tick'), { scale: 0, rotation: -90 }, { scale: 1, rotation: 0, duration: 0.8, ease: 'back.out(2.2)' });
+      gsap.fromTo(el.querySelectorAll('.done > :not(.tick)'), { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: 'power3.out', stagger: 0.08, delay: 0.2 });
+      const code = el.querySelector('.code'), final = code.textContent; let n = 0;
+      const tick = setInterval(() => { n += 1; code.textContent = 'GM ' + String(1000 + Math.floor(Math.random() * 9000)); if (n > 10) { clearInterval(tick); code.textContent = final; gsap.fromTo(code, { scale: 1.12 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' }); } }, 45);
+    }
     buddy && buddy.react('paid');
-  }, 1400);
+    refreshCatalog(false);
+  } catch (err) {
+    if (err.code === 'auth') { S.user = null; renderLogin(); closeLayer(true); return openAuth('login', () => openCart(true)); }
+    await refreshCatalog(false);
+    Object.keys(S.cart).forEach(id => { const d = dish(id); if (!d || d.left <= 0) delete S.cart[id]; else S.cart[id] = Math.min(S.cart[id], d.left); }); syncCart();
+    render(el, errMsg(err.code));
+  }
 }
 
 /* legal */
@@ -524,7 +591,7 @@ document.addEventListener('click', (e) => {
 });
 
 /* ------------------------------------------------ auth with Bullen */
-function openAuth(mode = 'login') {
+function openAuth(mode = 'login', onDone) {
   let bun, showPw = false;
   const el = openModal(`<div class="modal-card"><div class="auth-bun"></div><div class="auth-bubble" aria-live="polite"></div><button type="button" class="icon-btn modal-x" data-x aria-label="${t('close')}"><i class="ph ph-x"></i></button><form class="auth-form" novalidate style="display:grid;gap:16px"></form></div>`, { onClose: () => { if (bun) bun.alive = false; } });
   const cardEl = $('.modal-card', el), form = $('.auth-form', el), bubble = $('.auth-bubble', el);
@@ -563,7 +630,9 @@ function openAuth(mode = 'login') {
     if (RM) { setTimeout(done, 400); return; }
     gsap.timeline({ onComplete: done }).to(bun.host, { y: -50, duration: 0.32, ease: 'power2.out' }).to(bun.host, { y: 0, duration: 0.4, ease: 'bounce.out' }).to({}, { duration: 0.3 });
   };
-  const finish = (user) => { S.user = user; store.set('user', user); renderLogin(); closeLayer(); toast(t('hello', user.name || (S.lang === 'sv' ? 'granne' : 'neighbour')), 'hand-waving'); buddy && buddy.react('login'); };
+  const finish = (user) => { S.user = user; renderLogin(); closeLayer(); toast(t('hello', esc(user.name)), 'hand-waving'); buddy && buddy.react('login'); if (onDone) setTimeout(onDone, 380); };
+  // BankID and Apple are demos: they make a throwaway account so the rest of the flow is real
+  const demoAccount = async () => { const r = await API.signup({ name: a('demoName'), email: `demo-${Date.now().toString(36)}@grannmat.test`, pass: crypto.getRandomValues(new Uint32Array(4)).join('') }); return r.user; };
   form.addEventListener('focusin', (e) => {
     const n = e.target.name; if (!n) return;
     if (n === 'pass') { showPw ? peek() : cover(); } else { if (bun.state !== 'idle') bun.pose('rest', 0.4, 'power3.out'); bun.state = 'watch'; bun.mouth('smile'); watch(e.target); }
@@ -586,27 +655,124 @@ function openAuth(mode = 'login') {
     if (k === 'switch') { const toSu = mode === 'login'; if (!RM) gsap.to(bun.svg.querySelector('.b-body'), { rotation: toSu ? 360 : -360, svgOrigin: '120 134', duration: 0.7, ease: 'back.inOut(1.4)', onComplete: () => gsap.set(bun.svg.querySelector('.b-body'), { rotation: 0 }) }); render(toSu ? 'signup' : 'login'); }
     if (k === 'terms') { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on); $('.terms-err', form).textContent = ''; if (on) { bun.mouth('grin'); setTimeout(() => bun.state !== 'cover' && bun.mouth('smile'), 700); } }
     if (k === 'forgot') toast(a('forgotT'), 'envelope-simple');
-    if (k === 'apple') jump(() => finish({ name: '' }));
-    if (k === 'bankid') { say(a('bankWait')); bun.look(0, -6); setTimeout(() => { say(null); jump(() => finish({ name: '', bankid: true })); }, 1300); }
+    if (k === 'apple') demoAccount().then(u => jump(() => finish(u))).catch(err => { toast(errMsg(err.code), 'warning'); shake(); });
+    if (k === 'bankid') { say(a('bankWait')); bun.look(0, -6); Promise.all([demoAccount(), new Promise(r => setTimeout(r, 1300))]).then(([u]) => { say(null); jump(() => finish(u)); }).catch(err => { say(null); toast(errMsg(err.code), 'warning'); shake(); }); }
   });
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault(); const fd = new FormData(form); const email = String(fd.get('email') || '').trim(), pass = String(fd.get('pass') || ''), name = String(fd.get('name') || '').trim();
     let bad = false;
+    if (mode === 'signup' && !name) { fieldErr('name', a('namePh')); bad = true; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { fieldErr('email', a('errEmail')); bad = true; }
     if (pass.length < 6) { fieldErr('pass', a('errPass')); bad = true; }
     if (mode === 'signup' && $('.terms', form).getAttribute('aria-checked') !== 'true') { $('.terms-err', form).textContent = a('errTerms'); bad = true; }
     if (bad) { document.activeElement && document.activeElement.blur(); shake(); return; }
-    document.activeElement && document.activeElement.blur(); say(a('welcome', name)); jump(() => finish({ name, email }));
+    document.activeElement && document.activeElement.blur();
+    const go = form.querySelector('[type="submit"]'); go.disabled = true; bun.look(0, -6); bun.mouth('o');
+    try {
+      const r = mode === 'signup' ? await API.signup({ name, email, pass }) : await API.login({ email, pass });
+      say(a('welcome', r.user.name)); jump(() => finish(r.user));
+    } catch (err) {
+      go.disabled = false;
+      if (err.code === 'email_taken') fieldErr('email', a('errTaken'));
+      else if (err.code === 'bad_credentials') fieldErr('pass', a('errCreds'));
+      else if (err.code === 'name') fieldErr('name', a('namePh'));
+      else toast(errMsg(err.code), 'warning');
+      shake();
+    }
   });
 }
 function renderLogin() {
-  const u = S.user, label = u ? (u.name || (S.lang === 'sv' ? 'Mitt konto' : 'My account')) : t('login');
+  const u = S.user, label = u ? esc(u.name) : t('login');
   $('#loginBtn').innerHTML = u ? `<i class="ph ph-user-circle"></i>${label}` : label;
-  $('#mLoginBtn').textContent = u ? t('out') : t('login');
+  $('#mLoginBtn').innerHTML = u ? t('account') : t('login');
 }
-function loginOrMenu() {
-  if (!S.user) return openAuth('login');
-  S.user = null; store.set('user', null); renderLogin(); toast(t('loggedOut'), 'sign-out');
+function loginOrMenu() { if (!S.user) return openAuth('login'); openAccount(); }
+async function openAccount() {
+  let me = { user: S.user, orders: S.orders };
+  try { me = await API.me(); } catch (e) {}
+  if (!me.user) { S.user = null; renderLogin(); return openAuth('login'); }
+  S.user = me.user; S.orders = me.orders || [];
+  const u = me.user;
+  const el = openDrawer(`<div class="drawer-head"><h2 class="heading-6">${t('account')}</h2><button type="button" class="icon-btn" data-close aria-label="${t('close')}"><i class="ph ph-x"></i></button></div>
+    <div class="drawer-body">
+      <div class="seller"><span class="avatar" style="background:var(--lingon)">${initials(esc(u.name))}</span><span class="grow" style="display:grid"><span class="title-4">${esc(u.name)}</span><span class="caption-5 muted">${esc(u.email)}</span></span></div>
+      <span class="mode-badge caption-5 muted ${API.mode}"><i></i>${API.mode === 'server' ? t('modeServer') : t('modeLocal')}</span>
+      <div style="display:grid;gap:8px"><span class="title-4">${t('myOrders')}</span>
+        ${S.orders.length ? S.orders.map(o => `<div class="order-row">${img(o.items[0].img, '')}<span style="display:grid"><span class="title-4">${esc(L(o.items[0].name))}${o.items.length > 1 ? ` +${o.items.length - 1}` : ''}</span><span class="caption-5 muted">${esc(o.seller)} · ${o.total ? o.total + ' kr' : t('free')}</span></span><span class="code mono">${esc(o.code)}</span></div>`).join('') : `<p class="body-6 muted">${t('noOrders')}</p>`}
+      </div>
+      <div style="display:grid;gap:8px;margin-top:8px"><button type="button" class="btn ghost rp" data-sell><i class="ph ph-storefront"></i>${t('sellT')}</button><button type="button" class="btn ghost rp" data-out><i class="ph ph-sign-out"></i>${t('out')}</button><button type="button" class="btn ghost rp danger" data-del><i class="ph ph-trash"></i><span>${t('deleteAcc')}</span></button></div>
+    </div><div class="drawer-foot" hidden></div>`);
+  if (!RM) gsap.from(el.querySelectorAll('.drawer-body > *'), { y: 20, opacity: 0, duration: 0.5, ease: 'power3.out', stagger: 0.05, delay: 0.15 });
+  let armed = false;
+  el.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-close]')) closeLayer();
+    if (e.target.closest('[data-sell]')) { closeLayer(true); openSell(); }
+    if (e.target.closest('[data-out]')) { await API.logout().catch(() => {}); S.user = null; S.orders = []; renderLogin(); closeLayer(); toast(t('loggedOut'), 'sign-out'); }
+    const del = e.target.closest('[data-del]');
+    if (del) {
+      if (!armed) { armed = true; del.querySelector('span').textContent = t('deleteConfirm'); gsap.fromTo(del, { x: -6 }, { x: 0, duration: D(0.5), ease: 'elastic.out(1.4,0.3)' }); setTimeout(() => { armed = false; if (document.contains(del)) del.querySelector('span').textContent = t('deleteAcc'); }, 4000); return; }
+      try { await API.deleteMe(); S.user = null; S.orders = []; renderLogin(); closeLayer(); toast(t('deleted'), 'trash'); refreshCatalog(true); } catch (err) { toast(errMsg(err.code), 'warning'); }
+    }
+  });
+}
+function openSell() {
+  if (!S.user) return openAuth('signup', openSell);
+  const st = { img: 'f1', tags: [], alg: [], rada: false };
+  const area = (SELLERS['u_' + S.user.id] || {}).area || AREAS[0][0];
+  const chips = (list, dict, key) => list.map(k => `<button type="button" data-chip="${key}" data-v="${k}" aria-pressed="false">${L(dict[k] || [k, k])}</button>`).join('');
+  const el = openDrawer(`<div class="drawer-head"><h2 class="heading-6">${t('sellT')}</h2><button type="button" class="icon-btn" data-close aria-label="${t('close')}"><i class="ph ph-x"></i></button></div>
+    <form class="drawer-body form" id="sellForm" novalidate>
+      <label class="field" data-f="name"><span>${t('sellName')}</span><input name="name" maxlength="60" placeholder="${t('sellNamePh')}" required></label>
+      <label class="field" data-f="desc"><span>${t('sellDesc')}</span><textarea name="desc" maxlength="280" placeholder="${t('sellDescPh')}"></textarea></label>
+      <div class="row2"><label class="field" data-f="price"><span>${t('sellPrice')}</span><input name="price" type="number" inputmode="numeric" min="0" max="500" value="65"></label><label class="field" data-f="portions"><span>${t('sellPortions')}</span><input name="portions" type="number" inputmode="numeric" min="1" max="20" value="4"></label></div>
+      <label class="field"><span>${t('sellArea')}</span><select name="area">${AREAS.map(([n]) => `<option${n === area ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+      <div class="row2" data-f="slot"><label class="field" data-f="slot"><span>${t('sellFrom')}</span><input name="from" type="time" value="17:00"></label><label class="field" data-f="slot"><span>${t('sellTo')}</span><input name="to" type="time" value="19:00"></label></div>
+      <div class="field"><span>${t('sellImg')}</span><div class="imgpick">${SEED.images.map(k => `<button type="button" data-img="${k}" aria-pressed="${k === st.img}" aria-label="${k}">${img(k, '')}</button>`).join('')}</div></div>
+      <div class="field"><span>${t('sellTags')}</span><div class="chipset">${chips(SEED.tags, TAGS, 'tags')}</div></div>
+      <div class="field"><span>${t('sellAlg')}</span><div class="chipset">${chips(SEED.allergens, ALG, 'alg')}</div></div>
+      <button type="button" class="toggle" role="switch" aria-checked="false" data-rada><span style="display:grid"><span class="title-4">${t('sellRada')}</span><span class="caption-5 muted">${t('sellRadaSub')}</span></span><span class="knob2"></span></button>
+      <label class="field" data-f="minutes" hidden><span>${t('sellMinutes')}</span><input name="minutes" type="number" inputmode="numeric" min="30" max="480" value="90"></label>
+      <p class="form-err" aria-live="polite"></p>
+    </form>
+    <div class="drawer-foot"><button type="submit" form="sellForm" class="btn primary rp" style="flex:1"><i class="ph ph-paper-plane-tilt"></i>${t('sellPost')}</button></div>`);
+  const form = $('#sellForm', el), errEl = $('.form-err', el);
+  if (!RM) gsap.from(form.children, { y: 18, opacity: 0, duration: 0.45, ease: 'power3.out', stagger: 0.035, delay: 0.15 });
+  el.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close]')) return closeLayer();
+    const im = e.target.closest('[data-img]'); if (im) { st.img = im.dataset.img; $$('[data-img]', el).forEach(b => b.setAttribute('aria-pressed', String(b === im))); if (!RM) gsap.fromTo(im, { scale: 0.85 }, { scale: 0.96, duration: 0.5, ease: 'back.out(3)' }); }
+    const ch = e.target.closest('[data-chip]'); if (ch) { const list = st[ch.dataset.chip], v = ch.dataset.v, on = !list.includes(v); on ? list.push(v) : list.splice(list.indexOf(v), 1); ch.setAttribute('aria-pressed', String(on)); if (!RM) gsap.fromTo(ch, { scale: 0.9 }, { scale: 1, duration: 0.4, ease: 'back.out(3)' }); }
+    const rd = e.target.closest('[data-rada]'); if (rd) { st.rada = !st.rada; rd.setAttribute('aria-checked', String(st.rada)); const m = $('[data-f="minutes"]', el); m.hidden = !st.rada; if (st.rada && !RM) gsap.from(m, { y: -10, opacity: 0, duration: 0.4, ease: 'power3.out' }); }
+  });
+  form.addEventListener('input', (e) => { const f = e.target.closest('.field'); f && f.classList.remove('err'); errEl.textContent = ''; });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form), num = (k) => Number.parseInt(fd.get(k), 10);
+    const body = { name: String(fd.get('name') || '').trim(), desc: String(fd.get('desc') || '').trim(), price: num('price'), portions: num('portions'), area: fd.get('area'), from: fd.get('from'), to: fd.get('to'), img: st.img, tags: st.tags, alg: st.alg, rada: st.rada };
+    if (st.rada) body.minutes = num('minutes');
+    const go = el.querySelector('.drawer-foot .btn'); go.disabled = true;
+    try {
+      const { dish: d } = await API.postDish(body);
+      closeLayer(true);
+      await refreshCatalog(false);
+      S.filter = 'all'; S.q = ''; S.area = ''; $('#q').value = ''; $('#area').value = ''; renderFilters(); renderGrid(false);
+      document.getElementById('utforska').scrollIntoView({ behavior: 'auto' });
+      lenis && lenis.scrollTo('#utforska', { offset: -88, immediate: true });
+      const nd = dish(d.id), c = $(`.card[data-open="${CSS.escape(d.id)}"]`), pin = $(`#mapPins .pin[data-id="${CSS.escape(d.id)}"]`);
+      if (c && !RM) gsap.fromTo(c, { scale: 0.6, rotation: -4, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: 0.9, ease: 'back.out(1.6)', delay: 0.2, clearProps: 'scale,rotation,opacity' });
+      if (pin) dropPin(pin, 0.5);
+      toast(t('posted', nd ? L(nd.name) : ''), 'storefront'); buddy && buddy.react('add');
+    } catch (err) {
+      go.disabled = false;
+      const f = $(`[data-f="${err.code}"]`, el); if (f) { $$(`[data-f="${err.code}"]`, el).forEach(x => x.classList.add('err')); f.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); }
+      errEl.textContent = t('sellErr')[err.code] || errMsg(err.code);
+      if (err.code === 'auth') { S.user = null; renderLogin(); closeLayer(true); openAuth('login', openSell); }
+      if (!RM) gsap.fromTo(go, { x: -8 }, { x: 0, duration: 0.5, ease: 'elastic.out(1.4,0.3)' });
+    }
+  });
+}
+async function refreshCatalog(animate) {
+  try { setCatalog(await API.catalog()); } catch (e) { return; }
+  renderHero(); renderMap(); renderGrid(animate); renderRada();
 }
 
 /* ------------------------------------------------ Bullen the guide (bottom corner) */
@@ -696,12 +862,12 @@ $$('[data-lang]').forEach(b => b.addEventListener('click', () => {
 function toggleMenu(open) {
   const m = $('#mnav'), btn = $('#menuBtn'); btn.setAttribute('aria-expanded', String(open));
   if (open) {
-    m.hidden = false; document.documentElement.style.overflow = 'hidden';
+    m.hidden = false; lock(true);
     gsap.fromTo(m, { opacity: 0 }, { opacity: 1, duration: D(0.4), ease: 'power2.out' });
     gsap.fromTo(m.children, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: D(0.5), ease: 'power3.out', stagger: Math.min(0.06, 0.4 / m.children.length) });
     requestAnimationFrame(() => slide($('#langPill2'), $('#langPill2 [aria-pressed="true"]'), true));
   } else {
-    document.documentElement.style.overflow = '';
+    lock(false);
     gsap.to(m, { opacity: 0, duration: D(0.3), ease: 'power2.in', onComplete: () => { m.hidden = true; } });
   }
 }
@@ -711,15 +877,15 @@ $('#mLoginBtn').addEventListener('click', () => { toggleMenu(false); loginOrMenu
 
 /* ------------------------------------------------ events */
 $('#loginBtn').addEventListener('click', loginOrMenu);
-$('#cartBtn').addEventListener('click', openCart);
-$('#sellBtn').addEventListener('click', () => { if (!S.user) openAuth('signup'); else toast(S.lang === 'sv' ? 'Säljformuläret kommer i nästa version' : 'The seller form arrives in the next version', 'storefront'); });
+$('#cartBtn').addEventListener('click', () => openCart());
+$('#sellBtn').addEventListener('click', openSell);
 $('#finder').addEventListener('submit', (e) => { e.preventDefault(); S.q = $('#q').value; S.area = $('#area').value; renderGrid(true); document.getElementById('utforska').scrollIntoView({ behavior: RM ? 'auto' : 'smooth' }); });
 $('#q').addEventListener('input', (e) => { S.q = e.target.value; renderGrid(); });
 $('#area').addEventListener('change', (e) => { S.area = e.target.value; renderGrid(true); });
 $('#filters').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; S.filter = b.dataset.f; $$('#filters [data-f]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); slide($('#filters'), b); renderGrid(true); });
 $('#viewToggle').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (!b) return; $$('#viewToggle [data-view]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); slide($('#viewToggle'), b); $('#explore').dataset.view = b.dataset.view; if (!RM) gsap.fromTo('#explore > *', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }); });
 document.addEventListener('click', (e) => {
-  const o = e.target.closest('[data-open]'); if (o) return openDish(o.dataset.open);
+  const o = e.target.closest('[data-open]'); if (o) return openDish(o.dataset.open, o.querySelector('img'));
   const p = e.target.closest('.pin'); if (p) return openDish(p.dataset.id);
   if (e.target.closest('[data-reset]')) { S.filter = 'all'; S.q = ''; S.area = ''; $('#q').value = ''; $('#area').value = ''; renderFilters(); renderGrid(true); }
 });
@@ -737,7 +903,8 @@ function intro() {
   if (RM) return;
   const h = $('#heroTitle');
   gsap.from('.top', { y: -30, opacity: 0, duration: 0.8, ease: 'power3.out' });
-  gsap.from(['.eyebrow', h, '.hero .sub', '#finder', '#heroChips'], { y: 32, opacity: 0, duration: 0.8, ease: 'power3.out', stagger: 0.08, delay: 0.1 });
+  gsap.from(['.hero .eyebrow', '.hero .sub', '#finder', '#heroChips'], { y: 32, opacity: 0, duration: 0.8, ease: 'power3.out', stagger: 0.08, delay: 0.25 });
+  gsap.fromTo(h, { clipPath: 'inset(0 0 100% 0)', y: 40 }, { clipPath: 'inset(0 0 -10% 0)', y: 0, duration: 1.1, ease: 'power4.out', delay: 0.1, clearProps: 'clipPath' });
   gsap.from('#heroMap', { scale: 0.94, opacity: 0, duration: 1, ease: 'power3.out', delay: 0.2 });
   gsap.from('#float1', { y: 60, rotation: -6, opacity: 0, duration: 1, ease: 'back.out(1.4)', delay: 0.45 });
   gsap.from('#float2', { y: -40, rotation: 6, opacity: 0, duration: 1, ease: 'back.out(1.4)', delay: 0.6 });
@@ -754,6 +921,7 @@ function reveals() {
   const io = new IntersectionObserver((es) => es.forEach(e => {
     if (!e.isIntersecting) return; const s = e.target;
     gsap.to(s.querySelectorAll('.section-head > *'), { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power3.out', stagger: 0.06 });
+    gsap.to(s.querySelectorAll('.section-head .hw'), { autoAlpha: 1, y: 0, rotationX: 0, filter: 'blur(0px)', duration: 0.8, ease: 'power3.out', stagger: 0.05, delay: 0.1, clearProps: 'filter' });
     gsap.to(s.querySelectorAll('.reveal-item'), { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power3.out', stagger: 0.06, delay: 0.1, clearProps: 'transform,opacity,visibility' });
     s.querySelectorAll('[data-count]').forEach(el => { const o = { v: 0 }, end = +el.dataset.count, dec = +el.dataset.dec, suf = el.dataset.suf || ''; gsap.to(o, { v: end, duration: 1.4, ease: 'power3.out', delay: 0.3, onUpdate: () => { el.textContent = nf(o.v, dec) + suf; } }); });
     io.unobserve(s);
@@ -761,10 +929,32 @@ function reveals() {
   requestAnimationFrame(() => $$('[data-reveal]').forEach(s => {
     if (s.getBoundingClientRect().top < innerHeight * 0.9) return;
     s.querySelectorAll('.card, .rada-card, .step, .stat, .quote, .faq details, .sell, .final > *, .explore-bar').forEach(x => x.classList.add('reveal-item'));
+    s.querySelectorAll('.section-head h2').forEach(h => { h.innerHTML = h.textContent.trim().split(/\s+/).map(w => `<span class="hw" style="display:inline-block">${esc(w)}</span>`).join(' '); });
     gsap.set(s.querySelectorAll('.section-head > *'), { autoAlpha: 0, y: 32 });
+    gsap.set(s.querySelectorAll('.section-head .hw'), { autoAlpha: 0, y: 28, rotationX: -70, filter: 'blur(6px)', transformPerspective: 600, transformOrigin: '50% 100%' });
     gsap.set(s.querySelectorAll('.reveal-item'), { autoAlpha: 0, y: 32 });
     io.observe(s);
   }));
+}
+
+/* ------------------------------------------------ background: flat street lines with slow parallax */
+function initBackground() {
+  const roads = ['M-40 260 C 200 300 420 200 700 260 S 1200 380 1500 300', 'M-40 760 C 260 700 520 820 820 760 S 1260 640 1500 700', 'M-40 1180 C 300 1120 640 1240 980 1160 S 1360 1100 1500 1140',
+    'M180 -40 C 220 300 120 620 220 900 S 300 1300 260 1460', 'M760 -40 C 700 260 820 520 760 820 S 700 1200 760 1460', 'M1260 -40 C 1300 300 1200 640 1280 960 S 1240 1300 1300 1460'];
+  const small = [];
+  for (let x = 60; x < 1440; x += 120) small.push(`M${x} -40 L${x + 30} 1460`);
+  for (let y = 80; y < 1400; y += 140) small.push(`M-40 ${y} L1500 ${y + 20}`);
+  const plates = [[330, 470], [1080, 540], [560, 1000], [1240, 1260], [120, 1300]];
+  const wrap = document.createElement('div'); wrap.className = 'bg-streets'; wrap.setAttribute('aria-hidden', 'true');
+  wrap.innerHTML = `<svg viewBox="0 0 1440 1400" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-linecap="round">
+    <g stroke-width="1" opacity=".55">${small.map(d => `<path d="${d}"/>`).join('')}</g>
+    <g stroke-width="10" opacity=".7">${roads.map(d => `<path d="${d}"/>`).join('')}</g>
+    <path d="M-40 520 C 200 480 300 600 520 560 S 900 420 1100 500 S 1400 600 1500 560" stroke-width="22" opacity=".5"/>
+    <g stroke-width="2" stroke-linejoin="round">${plates.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="34"/><circle cx="${x}" cy="${y}" r="5"/><path d="M${x - 26} ${y - 26} L${x} ${y - 50} L${x + 26} ${y - 26}"/>`).join('')}</g>
+  </svg>`;
+  const dots = document.createElement('div'); dots.className = 'bg-dots'; dots.setAttribute('aria-hidden', 'true');
+  document.body.prepend(dots); document.body.prepend(wrap);
+  return wrap;
 }
 
 /* ------------------------------------------------ boot */
@@ -772,6 +962,19 @@ renderAll();
 paintSwitch(S.mode, false);
 syncCart();
 $$('#langPill').forEach(p => requestAnimationFrame(() => slide(p, p.querySelector('[aria-pressed="true"]'), true)));
+const bgLayer = initBackground();
+// Lenis smooth scrolling, driven by the GSAP ticker; the streets drift slower than the page
+const onScroll = (y) => { if (!RM) gsap.set(bgLayer, { y: -y * 0.08 }); };
+if (window.Lenis && !RM) {
+  lenis = new window.Lenis({ lerp: 0.1, smoothWheel: true });
+  gsap.ticker.add((time) => lenis.raf(time * 1000)); gsap.ticker.lagSmoothing(0);
+  lenis.on('scroll', (l) => onScroll(l.scroll));
+} else { let sraf = 0; addEventListener('scroll', () => { if (sraf) return; sraf = requestAnimationFrame(() => { sraf = 0; onScroll(scrollY); }); }, { passive: true }); }
+document.addEventListener('click', (e) => {
+  const a2 = e.target.closest('a[href^="#"]'); if (!a2 || !lenis) return;
+  const target = a2.getAttribute('href') === '#hem' ? 0 : document.querySelector(a2.getAttribute('href')); if (target == null) return;
+  e.preventDefault(); lenis.scrollTo(target, { offset: -88, duration: 1.2 });
+});
 initBuddy();
 // a big Bullen in the seller section who looks at you and waves when clicked
 (() => {
@@ -780,8 +983,28 @@ initBuddy();
   $('#sellBun').addEventListener('click', () => { sb.wave(); sb.hop(30); sb.mouth('grin'); setTimeout(() => sb.mouth('smile'), 1400); });
   new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { setTimeout(() => sb.wave(), 500); o.disconnect(); } }), { threshold: 0.6 }).observe($('#sellBun'));
 })();
+// cards lean toward the pointer; primary buttons are slightly magnetic
+if (matchMedia('(hover: hover)').matches && !RM) {
+  const grid = $('#grid');
+  grid.addEventListener('pointermove', (e) => { const c = e.target.closest('.card'); if (!c) return; const r = c.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
+    gsap.to(c, { rotationY: px * 7, rotationX: -py * 7, y: -6, transformPerspective: 900, duration: 0.5, ease: 'power3.out', overwrite: 'auto' }); });
+  grid.addEventListener('pointerout', (e) => { const c = e.target.closest('.card'); if (!c || c.contains(e.relatedTarget)) return; gsap.to(c, { rotationX: 0, rotationY: 0, y: 0, duration: 0.7, ease: 'power3.out', overwrite: 'auto' }); });
+  $$('.magnet').forEach(b => {
+    const xTo = gsap.quickTo(b, 'x', { duration: 0.5, ease: 'power3.out' }), yTo = gsap.quickTo(b, 'y', { duration: 0.5, ease: 'power3.out' });
+    b.addEventListener('pointermove', (e) => { const r = b.getBoundingClientRect(); xTo((e.clientX - r.left - r.width / 2) * 0.25); yTo((e.clientY - r.top - r.height / 2) * 0.35); });
+    b.addEventListener('pointerleave', () => { xTo(0); yTo(0); });
+  });
+}
 intro();
-reveals();
 addEventListener('resize', () => { slide($('#langPill'), $('#langPill [aria-pressed="true"]'), true); slide($('#filters'), $('#filters [aria-pressed="true"]'), true); slide($('#viewToggle'), $('#viewToggle [aria-pressed="true"]'), true); });
 document.fonts && document.fonts.ready.then(() => { slide($('#langPill'), $('#langPill [aria-pressed="true"]'), true); slide($('#filters'), $('#filters [aria-pressed="true"]'), true); slide($('#viewToggle'), $('#viewToggle [aria-pressed="true"]'), true); });
+// connect to the backend (or the in-browser copy), then load the real catalog before the scroll reveals are armed
+(async () => {
+  await API.init();
+  const mb = $('#modeBadge'); if (mb) { mb.classList.toggle('server', API.mode === 'server'); mb.querySelector('span').textContent = API.mode === 'server' ? t('modeServer') : t('modeLocal'); }
+  try { const me = await API.me(); S.user = me.user; S.orders = me.orders || []; } catch (e) {}
+  renderLogin();
+  await refreshCatalog(false);
+  reveals();
+})();
 })();
