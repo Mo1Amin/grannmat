@@ -179,8 +179,14 @@ function serveStatic(req, res, url) {
   });
 }
 
+// When the app lives under a sub path (cPanel: su.acm.org/grannmat) set BASE_PATH=/grannmat.
+const BASE = (process.env.BASE_PATH || '').replace(/\/+$/, '');
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://local');
+  if (BASE) {
+    if (url.pathname === BASE) { res.writeHead(301, { ...SECURITY_HEADERS, Location: BASE + '/' + url.search }); return res.end(); }
+    if (url.pathname.startsWith(BASE + '/')) url.pathname = url.pathname.slice(BASE.length);
+  }
   if (url.pathname.startsWith('/api/')) return api(req, res, url);
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'method' });
   serveStatic(req, res, url);
