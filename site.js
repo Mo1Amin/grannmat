@@ -956,15 +956,42 @@ function initBackground() {
   document.body.prepend(dots); document.body.prepend(wrap);
   return wrap;
 }
+/* Below the hero the map gives way to sparse kitchen doodles: a bun, an apple, a leaf, a steaming bowl, a fork, a house. */
+function initDoodles() {
+  const D = {
+    bun: '<circle r="22"/><path d="M0 0m-3 0a3 3 0 1 1 6 0a8 8 0 1 1 -16 0a13 13 0 1 1 26 0"/>',
+    apple: '<path d="M0 -12c-8-6-22-2-22 12c0 14 10 24 18 22c3-1 5-1 8 0c8 2 18-8 18-22c0-14-14-18-22-12z"/><path d="M0 -12c0-6 3-10 8-13M2 -18c6-4 12-3 14 0c-4 4-10 4-14 0z"/>',
+    leaf: '<path d="M-20 18C-20-8 2-22 24-20C24 4 8 20-20 18z"/><path d="M-20 18L14-10"/>',
+    bowl: '<path d="M-26 0h52c0 16-12 24-26 24S-26 16-26 0z"/><path d="M-10 -8c-4-6 4-10 0-16M2 -8c-4-6 4-10 0-16M14 -8c-4-6 4-10 0-16"/>',
+    fork: '<path d="M-6 -26v14a6 6 0 0 0 12 0v-14M0 -26v14M0 -6v32"/>',
+    house: '<circle cy="4" r="16"/><circle cy="4" r="3"/><path d="M-14 -6L0 -20L14 -6"/>',
+  };
+  const keys = Object.keys(D);
+  // fixed, hand placed spots so the page always looks composed, never random noise
+  const spots = [[90, 160, 0, -12], [1330, 120, 1, 8], [260, 520, 2, 18], [1180, 470, 3, 0], [640, 300, 4, -20], [80, 860, 5, 6],
+    [1360, 820, 0, 14], [520, 980, 1, -6], [960, 760, 2, -24], [1200, 1180, 3, 4], [300, 1250, 4, 16], [760, 1330, 5, -10]];
+  const wrap = document.createElement('div'); wrap.className = 'bg-doodles'; wrap.setAttribute('aria-hidden', 'true');
+  wrap.innerHTML = `<svg viewBox="0 0 1440 1400" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    ${spots.map(([x, y, k, r]) => `<g class="dd" transform="translate(${x} ${y}) rotate(${r}) scale(1.5)">${D[keys[k]]}</g>`).join('')}
+  </svg>`;
+  document.body.prepend(wrap);
+  return wrap;
+}
 
 /* ------------------------------------------------ boot */
 renderAll();
 paintSwitch(S.mode, false);
 syncCart();
 $$('#langPill').forEach(p => requestAnimationFrame(() => slide(p, p.querySelector('[aria-pressed="true"]'), true)));
-const bgLayer = initBackground();
-// Lenis smooth scrolling, driven by the GSAP ticker; the streets drift slower than the page
-const onScroll = (y) => { if (!RM) gsap.set(bgLayer, { y: -y * 0.08 }); };
+const bgLayer = initBackground(), doodles = initDoodles();
+// Lenis smooth scrolling, driven by the GSAP ticker.
+// The street map belongs to the hero: it drifts up and fades out, then the kitchen doodles fade in.
+const onScroll = (y) => {
+  const h = innerHeight, fade = clamp(y / (h * 0.9), 0, 1);
+  gsap.set(bgLayer, { y: RM ? 0 : -y * 0.25, opacity: 1 - fade });
+  gsap.set(doodles, { y: RM ? 0 : -Math.min(y * 0.04, h * 0.18), opacity: clamp((y - h * 0.5) / (h * 0.7), 0, 1) });
+};
+onScroll(scrollY);
 if (window.Lenis && !RM) {
   lenis = new window.Lenis({ lerp: 0.1, smoothWheel: true });
   gsap.ticker.add((time) => lenis.raf(time * 1000)); gsap.ticker.lagSmoothing(0);

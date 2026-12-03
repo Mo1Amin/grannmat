@@ -487,3 +487,10 @@ html.lenis { scroll-behavior: auto !important; }
 .order-row img { width: 56px; height: 56px; border-radius: var(--r-lg); object-fit: cover; }
 .order-row .code { font-size: 14px; line-height: 20px; padding: var(--s50) var(--s100); border-radius: var(--r-lg); letter-spacing: .06em; }
 .danger { color: var(--lingon); border-color: color-mix(in srgb, var(--lingon) 40%, transparent) !important; }
+
+/* v3 background: the map is only the hero's, the rest of the page gets sparse kitchen doodles */
+.bg-streets { -webkit-mask-image: linear-gradient(#000 55%, transparent 92%); mask-image: linear-gradient(#000 55%, transparent 92%); }
+.bg-doodles { position: fixed; left: 0; right: 0; top: -10vh; height: 130vh; z-index: 0; pointer-events: none; color: color-mix(in srgb, var(--ink) 15%, transparent); opacity: 0; }
+.bg-doodles svg { width: 100%; height: 100%; display: block; }
+:root[data-mode="dark"] .bg-doodles { color: rgba(255, 255, 255, .12); }
+@media (max-width: 760px) { .bg-doodles .dd:nth-child(3n) { display: none; } }
