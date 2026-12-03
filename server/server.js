@@ -157,7 +157,7 @@ async function api(req, res, url) {
 }
 
 /* ---------------- static files */
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.ico': 'image/x-icon' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.ico': 'image/x-icon' };
 function serveStatic(req, res, url) {
   let rel; try { rel = decodeURIComponent(url.pathname); } catch { rel = '/'; }
   // the GitHub Pages copy lives under /grannmat/, keep its links working here too
@@ -174,7 +174,7 @@ function serveStatic(req, res, url) {
       return fs.createReadStream(path.join(ROOT, '404.html')).pipe(res);
     }
     const ext = path.extname(file);
-    res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': ext === '.webp' ? 'public, max-age=86400' : 'no-cache' });
+    res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': /.(webp|png|jpg)$/.test(ext) ? 'public, max-age=86400' : 'no-cache' });
     fs.createReadStream(file).pipe(res);
   });
 }

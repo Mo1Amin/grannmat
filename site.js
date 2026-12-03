@@ -790,7 +790,7 @@ function initBuddy() {
   if (!RM) gsap.from(b.host, { y: 140, duration: 1, ease: 'back.out(1.6)', delay: 1.2 });
   setTimeout(() => { b.wave(); speak(t('buddy')[0]); }, 2000);
   const zones = { utforska: 1, radda: 1, omdomen: 2, salj: 3 };
-  const io = new IntersectionObserver((es) => es.forEach(e => { if (!e.isIntersecting) return; const z = e.target.id; if (z === zone || zones[z] == null) return; zone = z; if (!$('#say').hidden && $('#say .qs')) return; b.hop(14); speak(t('buddy')[zones[z]]); }), { threshold: 0.35 });
+  const io = new IntersectionObserver((es) => es.forEach(e => { if (!e.isIntersecting || matchMedia('(max-width: 640px)').matches) return; const z = e.target.id; if (z === zone || zones[z] == null) return; zone = z; if (!$('#say').hidden && $('#say .qs')) return; b.hop(14); speak(t('buddy')[zones[z]]); }), { threshold: 0.35 });
   Object.keys(zones).forEach(id => io.observe(document.getElementById(id)));
   $('#buddy').addEventListener('click', () => {
     b.squeeze(); b.mouth('grin'); setTimeout(() => b.mouth('smile'), 900);
@@ -828,7 +828,7 @@ function paintSwitch(m, animate) {
 function applyMode(m) {
   S.mode = m; document.documentElement.dataset.mode = m; store.set('mode', m);
   try { localStorage.setItem('gm-mode', m); } catch (e) {}
-  $('meta[name="theme-color"]').content = m === 'dark' ? '#131209' : '#FBF6EC';
+  $$('meta[name="theme-color"]').forEach(x => { x.content = m === 'dark' ? '#131209' : '#FBF6EC'; });
 }
 function toggleMode(x, y) {
   const next = S.mode === 'dark' ? 'light' : 'dark';
@@ -1022,6 +1022,14 @@ if (matchMedia('(hover: hover)').matches && !RM) {
     b.addEventListener('pointerleave', () => { xTo(0); yTo(0); });
   });
 }
+// Swipe rows on phones get small page dots that follow the scroll
+$$('.rail').forEach(rail => {
+  const dots = document.createElement('div'); dots.className = 'rail-dots'; dots.setAttribute('aria-hidden', 'true'); rail.after(dots);
+  const active = () => { const kids = [...rail.children]; if (!kids.length) return; const x = rail.scrollLeft + 16; let i = kids.findIndex(k => k.offsetLeft + k.offsetWidth / 2 > x + 8); if (rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 4) i = kids.length - 1; [...dots.children].forEach((d, j) => d.classList.toggle('on', j === Math.max(0, i))); };
+  const build = () => { dots.innerHTML = [...rail.children].map(() => '<i></i>').join(''); active(); };
+  let raf3 = 0; rail.addEventListener('scroll', () => { if (raf3) return; raf3 = requestAnimationFrame(() => { raf3 = 0; active(); }); }, { passive: true });
+  new MutationObserver(build).observe(rail, { childList: true }); build();
+});
 intro();
 addEventListener('resize', () => { slide($('#langPill'), $('#langPill [aria-pressed="true"]'), true); slide($('#filters'), $('#filters [aria-pressed="true"]'), true); slide($('#viewToggle'), $('#viewToggle [aria-pressed="true"]'), true); });
 document.fonts && document.fonts.ready.then(() => { slide($('#langPill'), $('#langPill [aria-pressed="true"]'), true); slide($('#filters'), $('#filters [aria-pressed="true"]'), true); slide($('#viewToggle'), $('#viewToggle [aria-pressed="true"]'), true); });
