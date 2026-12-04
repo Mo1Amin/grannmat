@@ -72,6 +72,9 @@ const T = {
     buddy: ['Hej, jag heter Bullen. Klicka på mig om du undrar något.', 'Rätterna med grön etikett måste hämtas snart.', 'Varje säljare har betyg från grannar som har hämtat.', 'Lagar du för mycket? Lägg upp det här.', 'Fråga mig vad som helst. Eller nästan.'],
     buddyQs: [['Hur betalar jag?', 2], ['Är maten säker?', 1], ['Vad är Rädda maten?', 3], ['Logga in', 'login']],
     hello: (n) => `Hej ${n}!`, out: 'Logga ut', loggedOut: 'Du är utloggad',
+    boxEyebrow: 'Grannlådan', boxTitle: 'Maten kommer i en låda som ser ut som vår logga', boxSub: 'Lådan går tillbaka till grannen efter maten. Vrid på en våning till om middagen har efterrätt.',
+    boxLid: 'Lyft locket', boxTier: 'Två våningar', boxHandle: 'Fäll handtaget', boxDrag: 'Dra för att vrida',
+    boxPoints: [['house-simple', 'Handtaget är taket', 'Fäll ner det bakåt så blir lådan Grannmats logga, sedd uppifrån.'], ['stack', 'En våning eller två', 'Våningarna låses med en åttondels vridning och en silikontätning, så soppan stannar i lådan.'], ['drop', 'Pricken släpper ut ånga', 'Mitten av loggan är en ventil av silikon. Värm maten med locket på.']],
     soldOut: 'Slutsåld', newBadge: 'Ny', newSeller: 'Ny säljare', modeServer: 'Ansluten till servern', modeLocal: 'Demoläge, sparas i din webbläsare',
     account: 'Mitt konto', myOrders: 'Mina beställningar', noOrders: 'Inga beställningar än.', deleteAcc: 'Radera kontot', deleteConfirm: 'Tryck igen för att radera allt', deleted: 'Kontot och dina data är raderade', code: 'Hämtkod',
     errSold: 'Någon hann före. Rätten är slutsåld.', errRate: 'För många försök. Vänta en stund och prova igen.', errGeneric: 'Något gick fel. Prova igen om en stund.', errOwn: 'Du kan inte beställa din egen rätt.', needLogin: 'Logga in för att beställa.',
@@ -117,6 +120,9 @@ const T = {
     buddy: ['Hi, I\'m Bullen. Click me if you wonder about anything.', 'Dishes with a green label need picking up soon.', 'Every seller is rated by neighbours who picked up.', 'Cook too much? Post it here.', 'Ask me anything. Well, almost.'],
     buddyQs: [['How do I pay?', 2], ['Is the food safe?', 1], ['What is Save the food?', 3], ['Sign in', 'login']],
     hello: (n) => `Hi ${n}!`, out: 'Sign out', loggedOut: 'You are signed out',
+    boxEyebrow: 'Grannlådan', boxTitle: 'Your food arrives in a box shaped like our logo', boxSub: 'The box goes back to your neighbour after the meal. Twist on a second tier when dinner comes with dessert.',
+    boxLid: 'Lift the lid', boxTier: 'Two tiers', boxHandle: 'Fold the handle', boxDrag: 'Drag to turn',
+    boxPoints: [['house-simple', 'The handle is the roof', 'Fold it back and, seen from above, the box becomes the Grannmat logo.'], ['stack', 'One tier or two', 'Tiers lock with an eighth of a turn and a silicone seal, so the soup stays in the box.'], ['drop', 'The dot lets steam out', 'The centre of the logo is a silicone valve. Heat the food with the lid on.']],
     soldOut: 'Sold out', newBadge: 'New', newSeller: 'New seller', modeServer: 'Connected to the server', modeLocal: 'Demo mode, stored in your browser',
     account: 'My account', myOrders: 'My orders', noOrders: 'No orders yet.', deleteAcc: 'Delete account', deleteConfirm: 'Press again to delete everything', deleted: 'Your account and data are deleted', code: 'Pickup code',
     errSold: 'Someone got there first. The dish is sold out.', errRate: 'Too many attempts. Wait a moment and try again.', errGeneric: 'Something went wrong. Try again in a moment.', errOwn: 'You cannot order your own dish.', needLogin: 'Sign in to order.',
@@ -842,7 +848,11 @@ function toggleMode(x, y) {
 $('#themeToggle').addEventListener('click', (e) => { const r = e.currentTarget.getBoundingClientRect(); toggleMode(r.left + r.width / 2, r.top + r.height / 2); });
 $('#mThemeBtn').addEventListener('click', (e) => { const r = e.currentTarget.getBoundingClientRect(); toggleMode(r.left + r.width / 2, r.top + r.height / 2); });
 
-function renderAll() { applyText(); renderHero(); renderFilters(); renderMap(); renderGrid(); renderRada(); renderSteps(); renderProof(); renderSell(); renderFaq(); }
+function renderBox() {
+  const ul = $('#boxPoints'); if (!ul) return;
+  ul.innerHTML = t('boxPoints').map(([ic, b, s]) => `<li><span class="ic"><i class="ph ph-${ic}"></i></span><span><b>${b}</b><span>${s}</span></span></li>`).join('');
+}
+function renderAll() { applyText(); renderHero(); renderFilters(); renderMap(); renderGrid(); renderRada(); renderSteps(); renderBox(); renderProof(); renderSell(); renderFaq(); }
 function setLang(next, animate) {
   const apply = () => {
     S.lang = next; store.set('lang', next); renderAll();
@@ -1003,6 +1013,27 @@ document.addEventListener('click', (e) => {
   e.preventDefault(); lenis.scrollTo(target, { offset: -88, duration: 1.2 });
 });
 initBuddy();
+// Grannlådan in 3D: nothing heavy loads until the section is about to scroll into view
+(() => {
+  const host = $('#boxViewer'); if (!host) return;
+  let started = false;
+  const io = new IntersectionObserver(async (es) => {
+    if (started || !es.some(e => e.isIntersecting)) return;
+    started = true; io.disconnect();
+    try {
+      const m = await import('./box3d.js');
+      const api = await m.mount(host, { base: 'models/' });
+      host.classList.add('live');
+      const sync = () => $$('[data-box]', host).forEach(b => b.setAttribute('aria-pressed', String(!!api.state[b.dataset.box])));
+      host.querySelector('.box-ui').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-box]'), c = e.target.closest('[data-col]');
+        if (b) { api[b.dataset.box](); sync(); }
+        if (c) { $$('[data-col]', host).forEach(x => x.setAttribute('aria-pressed', String(x === c))); api.color(c.dataset.col); }
+      });
+    } catch (err) { host.classList.add('failed'); }
+  }, { rootMargin: '500px 0px' });
+  io.observe(host);
+})();
 // a big Bullen in the seller section who looks at you and waves when clicked
 (() => {
   const sb = makeBullen($('#sellBun')); let raf2 = 0;

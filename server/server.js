@@ -7,6 +7,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const zlib = require('node:zlib');
 const { promisify } = require('node:util');
 const scrypt = promisify(crypto.scrypt);
 
@@ -69,7 +70,7 @@ const SECURITY_HEADERS = {
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Content-Security-Policy': [
     "default-src 'self'",
-    "script-src 'self' https://unpkg.com https://cdnjs.cloudflare.com",
+    "script-src 'self' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com",
     "font-src 'self' https://fonts.gstatic.com https://unpkg.com",
     "img-src 'self' data: blob:",
@@ -157,7 +158,7 @@ async function api(req, res, url) {
 }
 
 /* ---------------- static files */
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.ico': 'image/x-icon' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.ico': 'image/x-icon', '.glb': 'model/gltf-binary' };
 function serveStatic(req, res, url) {
   let rel; try { rel = decodeURIComponent(url.pathname); } catch { rel = '/'; }
   // the GitHub Pages copy lives under /grannmat/, keep its links working here too
@@ -174,7 +175,13 @@ function serveStatic(req, res, url) {
       return fs.createReadStream(path.join(ROOT, '404.html')).pipe(res);
     }
     const ext = path.extname(file);
-    res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': /.(webp|png|jpg)$/.test(ext) ? 'public, max-age=86400' : 'no-cache' });
+    const headers = { ...SECURITY_HEADERS, 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': /^\.(webp|png|jpg|glb)$/.test(ext) ? 'public, max-age=86400' : 'no-cache', Vary: 'Accept-Encoding' };
+    // text and 3D models shrink a lot with gzip (the box models go from 430 KB to about 85 KB)
+    if (/^\.(html|css|js|json|svg|glb|webmanifest|txt)$/.test(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+      res.writeHead(200, { ...headers, 'Content-Encoding': 'gzip' });
+      return fs.createReadStream(file).pipe(zlib.createGzip({ level: 6 })).pipe(res);
+    }
+    res.writeHead(200, headers);
     fs.createReadStream(file).pipe(res);
   });
 }

@@ -533,3 +533,31 @@ html.lenis { scroll-behavior: auto !important; }
   .badge { top: var(--s50); left: var(--s50); padding: var(--s25) var(--s75); }
   .explore-bar { margin-bottom: var(--s200); }
 }
+
+/* Grannlådan 3D: poster until the model is in, then the canvas takes over */
+.box3d { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: var(--s400); align-items: center; }
+.box-points { display: grid; gap: var(--s300); }
+.box-points li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: var(--s200); align-items: start; }
+.box-points .ic { width: 40px; height: 40px; border-radius: var(--r-xl); display: grid; place-items: center; background: var(--surface); border: 1px solid var(--edge); color: var(--lingon); font-size: 20px; }
+.box-points b { display: block; font-size: 16px; line-height: 24px; font-weight: 600; }
+.box-points span { color: var(--muted); font-size: 14px; line-height: 20px; }
+.viewer { position: relative; aspect-ratio: 1 / 1; border-radius: var(--r-3xl); background: var(--surface); border: 1px solid var(--edge); overflow: hidden; }
+.viewer canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; cursor: grab; opacity: 0; transition: opacity 600ms var(--ease); }
+.viewer canvas:active { cursor: grabbing; }
+.viewer .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 600ms var(--ease); }
+.viewer.live canvas { opacity: 1; }
+.viewer.live .poster { opacity: 0; pointer-events: none; }
+:root[data-mode="dark"] .viewer .poster { opacity: .85; }
+.box-ui { position: absolute; left: var(--s200); right: var(--s200); bottom: var(--s200); display: flex; flex-wrap: wrap; gap: var(--s75); justify-content: center; opacity: 0; transform: translateY(8px); transition: opacity 500ms var(--ease), transform 500ms var(--ease); pointer-events: none; }
+.viewer.live .box-ui { opacity: 1; transform: none; pointer-events: auto; }
+.chip-btn { display: inline-flex; align-items: center; gap: var(--s50); border: 1px solid var(--edge); background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: var(--ink); border-radius: var(--r-full); padding: var(--s50) var(--s100); font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer; transition: background-color 300ms var(--ease), color 300ms var(--ease), transform 300ms var(--ease); }
+.chip-btn:active { transform: scale(0.97); }
+.chip-btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.swatches { display: inline-flex; gap: var(--s50); align-items: center; padding: var(--s50) var(--s100); border-radius: var(--r-full); border: 1px solid var(--edge); background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.swatches button { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--edge); padding: 0; cursor: pointer; transition: transform 300ms var(--ease); }
+.swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); transform: scale(1.1); }
+.drag-hint { position: absolute; top: var(--s200); left: 50%; transform: translateX(-50%); font: 500 12px/16px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); opacity: 0; transition: opacity 500ms var(--ease); pointer-events: none; }
+.viewer.live .drag-hint { opacity: 1; }
+@media (max-width: 860px) { .box3d { grid-template-columns: minmax(0, 1fr); } .viewer { aspect-ratio: 4 / 5; } .box-points { order: 2; } }
+.viewer canvas { z-index: 1; }
+.box-ui, .drag-hint { z-index: 2; }

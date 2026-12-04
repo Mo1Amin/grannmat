@@ -161,6 +161,28 @@
     <div class="steps rail" id="steps"></div>
   </section>
 
+  <!-- Grannlådan, the box, in 3D (loads only when it comes near) -->
+  <section id="ladan" data-reveal>
+    <div class="section-head">
+      <span class="eyebrow" data-i18n="boxEyebrow">Grannlådan</span>
+      <h2 class="heading-2" data-i18n="boxTitle">Maten kommer i en låda som ser ut som vår logga</h2>
+      <p data-i18n="boxSub">Lådan går tillbaka till grannen efter maten. Vrid på en våning till om middagen har efterrätt.</p>
+    </div>
+    <div class="box3d">
+      <ul class="box-points" id="boxPoints"></ul>
+      <div class="viewer" id="boxViewer">
+        <img class="poster" src="assets/ladan.webp" alt="Grannlådan med två våningar och handtaget format som taket i Grannmats logga" width="720" height="840" loading="lazy">
+        <div class="box-ui" role="group" aria-label="Grannlådan">
+          <button type="button" class="chip-btn" data-box="lid" aria-pressed="false"><i class="ph ph-arrow-up"></i><span data-i18n="boxLid">Lyft locket</span></button>
+          <button type="button" class="chip-btn" data-box="tier" aria-pressed="false"><i class="ph ph-stack"></i><span data-i18n="boxTier">Två våningar</span></button>
+          <button type="button" class="chip-btn" data-box="handle" aria-pressed="false"><i class="ph ph-house-simple"></i><span data-i18n="boxHandle">Fäll handtaget</span></button>
+          <span class="swatches"><button type="button" data-col="#9E2A22" style="background:#9E2A22" aria-label="Lingon" aria-pressed="true"></button><button type="button" data-col="#2F6B52" style="background:#2F6B52" aria-label="Skog" aria-pressed="false"></button><button type="button" data-col="#D9962F" style="background:#D9962F" aria-label="Saffran" aria-pressed="false"></button></span>
+        </div>
+        <span class="drag-hint" data-i18n="boxDrag">Dra för att vrida</span>
+      </div>
+    </div>
+  </section>
+
   <!-- Proof -->
   <section id="omdomen" data-reveal>
     <div class="section-head">
